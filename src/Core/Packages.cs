@@ -923,6 +923,7 @@ public static class Packages
         foreach (var parent in new[] { root, Path.GetDirectoryName(pluginDir)! }.Distinct(StringComparer.OrdinalIgnoreCase))
         foreach (string folder in new[] { "Translation", "Translations", "Fonts", "Localization", "Languages", "Resources", "Assets" })
         {
+            if (folder == "Translation" && Path.GetFileName(parent).Equals("BepInEx", StringComparison.OrdinalIgnoreCase)) continue;
             string dir = Path.Combine(parent, folder);
             if (!Directory.Exists(dir) || PathsEqual(dir, pluginDir)) continue;
             ThrowIfReparse(new DirectoryInfo(dir), "插件资源目录");
@@ -1070,7 +1071,7 @@ public static class Packages
         }
     }
 
-    private static void ExtractZip(string zipPath, string destRoot)
+    internal static void ExtractZip(string zipPath, string destRoot)
     {
         if (!File.Exists(zipPath)) throw new InvalidOperationException("压缩包不存在: " + zipPath);
         try

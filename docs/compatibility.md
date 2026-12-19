@@ -15,8 +15,8 @@ DMM 管理的是 BepInEx 5 插件。导入成功说明 DMM 识别了安装包，
 
 ## 哪些包要特别留意
 
-- **只有 `BepInEx/patchers`**。DMM 目前无法直接导入。请按作者说明安装，不要把补丁 DLL 挪到 `plugins`。切换整合包也不会关闭手动安装的启动补丁。
-- **带有额外的资源目录**。例如 Configuration Manager 19.1 可以加载，但它的 `BepInEx/Translation` 会被放到 `BepInEx/plugins/Translation`，翻译可能不生效。请核对作者给出的目录结构。
+- 在设置中选择「导入共享补丁或翻译 ZIP」，可安装 BepInEx/patchers 和 BepInEx/Translation。启动补丁会执行代码，请确认来源。切换整合包不会卸载它们，不覆盖已有不同文件。
+- Configuration Manager 19.1 先正常导入插件，再用上面的方法选同一 ZIP 导入翻译。旧版已安装的文件不会自动迁移。
 - **替换游戏文件或带独立安装器**。涉及 `Assembly-CSharp.dll` 等游戏文件时，空整合包也无法撤销这些改动。
 - **RAR 或 7z**。先手动解压，再用「选择文件夹」导入插件目录。
 
@@ -26,7 +26,7 @@ DMM 管理的是 BepInEx 5 插件。导入成功说明 DMM 识别了安装包，
 
 The table above records local, headless Darkwood tests with a development build. Gun Flashlight, Safezone Sprinting and Darkwood Item Spawner imported and loaded. Lighting, sprinting and the spawner UI were not tested. With Forest Order added, the game entered Chapter 1 and 25 consecutive inventory sorts preserved the quantities and durability of the test items.
 
-- Packages containing only `BepInEx/patchers` cannot be imported. Follow the author's instructions. Do not move patchers into `plugins`. Switching profiles does not disable manually installed patchers.
-- Check extra resource folders against the author's instructions. Configuration Manager 19.1 loads, but DMM places its `BepInEx/Translation` folder under `BepInEx/plugins/Translation`, which may prevent translations from loading.
+- In Settings choose 导入共享补丁或翻译 ZIP to install BepInEx/patchers or BepInEx/Translation globally. Only use trusted packages. Switching profiles does not remove these files.
+- For Configuration Manager 19.1, import the plugin normally, then select the same ZIP in Settings to install translations.
 - An empty profile cannot undo game file replacements such as a modified `Assembly-CSharp.dll` or changes made by an external installer.
 - Extract RAR and 7z archives first, then import the plugin folder.

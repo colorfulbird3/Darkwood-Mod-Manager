@@ -1,6 +1,6 @@
 # Darkwood Mod Manager
 
-[下载 v0.1.0（Windows x64）](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.0/Darkwood-Mod-Manager-v0.1.0-win-x64.zip) · [English](README_EN.md) · [模组兼容性](docs/compatibility.md) · [从源码构建](#从源码构建)
+[下载 v0.1.1（Windows x64）](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.1/Darkwood-Mod-Manager-v0.1.1-win-x64.zip) · [English](README_EN.md) · [模组兼容性](docs/compatibility.md) · [从源码构建](#从源码构建)
 
 DMM 是给《阴暗森林》（Darkwood）用的本地模组管理器，支持 Windows 上的 Steam 版和 BepInEx 5。
 
@@ -12,11 +12,13 @@ DMM 是给《阴暗森林》（Darkwood）用的本地模组管理器，支持 W
 
 下载上方的 Windows x64 压缩包，解压到单独的文件夹，运行 `Darkwood Mod Manager.exe`。压缩包自带 .NET 运行时，界面为简体中文。
 
-1. 先装好 [BepInEx 5](https://github.com/BepInEx/BepInEx/releases)，运行一次游戏再完全退出。建议先单独备份存档。
+1. 彻底退出游戏并备份存档。完整解压 DMM，保留程序旁的 BepInEx 压缩包，无需自行解压它。首次确认开始管理时，纯净游戏会离线安装 BepInEx 5.4.23.5。已有可用的 BepInEx 5（包括 DMF）会直接复用。
 2. 打开 DMM，核对游戏和存档文件夹。游戏文件夹是能看到 `Darkwood.exe` 的那一层。
 3. 在 **设置** 里点 **开始管理**。已有的 `BepInEx/plugins` 和 `BepInEx/config` 会保存为第一个整合包。如果之前装过模组，可以给它起名叫「原有配置」。
 4. 在首页点 **选择 ZIP 文件**，也可以选择解压后的文件夹。确认预览里的模组名和版本，再添加到当前整合包。
 5. 打开 Steam，在 DMM 首页点 **启动 Darkwood**。
+
+游戏更新后缺少组件时，可在 **设置** 里点 **用随附版本修复**。不同版本或其他加载器请先核对。启动补丁和翻译 ZIP 请用 **设置 → 导入共享补丁或翻译 ZIP**，所有整合包共用。
 
 模组需要自行下载。导入前请确认来源，插件会在游戏里运行。
 

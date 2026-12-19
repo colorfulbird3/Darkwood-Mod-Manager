@@ -465,7 +465,7 @@ public sealed partial class MainWindow
             SafetyBtn("开始管理…", SafetyOnAdopt, true),
             SafetyBtn("只保存文件夹设置（稍后再管理）…", SafetyOnConfigureOnly)
         ));
-        nodes.Add(SafetyLabel("点“开始管理…”后还会再确认一次，并列出文件夹和现有模组情况。默认存档位置不会自动生效，需要你核对。", 12, "#8F96A3"));
+        nodes.Add(SafetyLabel("纯净游戏会安装随附 BepInEx 5，已有完整环境会复用，并列出文件夹和现有模组情况。默认存档位置不会自动生效，需要你核对。", 12, "#8F96A3"));
         return Card(Stack(nodes.ToArray()));
     }
 
@@ -548,8 +548,14 @@ public sealed partial class MainWindow
         string rootInput = _safetyTrustedRoot ?? "";
         var nodes = new List<UIElement>
         {
-            SafetyLabel("修复游戏运行组件（BepInEx）", 16),
-            SafetyLabel("Steam 的“验证游戏文件完整性”或游戏更新可能移除或覆盖 winhttp.dll、doorstop_config.ini 和 BepInEx/core，导致模组不生效。体检发现缺失时，请自己准备一个可信的 BepInEx 5 文件夹来修复（里面必须包含这三项）。修复只会替换这三项：会先备份存档，并把旧组件备份到管理器里，不会动你的模组和设置文件夹；游戏运行时不能修复。", 13, "#A9AFB8"),
+            SafetyLabel("BepInEx 5 · 共享组件", 16),
+            Row(SafetyBtn("用随附版本修复…", () =>
+            {
+                if (Confirm("备份后恢复 BepInEx 5.4.23.5 的 core 和启动文件？保留插件和配置。"))
+                    Run(() => M.EnsureRuntime(true), "组件修复完成");
+            }, false, configured),
+            SafetyBtn("导入共享补丁或翻译 ZIP…", InstallSharedPackage, false, s.Managed)),
+            SafetyLabel("Steam 的“验证游戏文件完整性”或游戏更新可能移除或覆盖 winhttp.dll、doorstop_config.ini 和 BepInEx/core，导致模组不生效。体检发现缺失时，可用随附版本修复，也可自行选择可信的 BepInEx 5 文件夹（里面必须包含这三项）。修复只会替换这三项：会先备份存档，并把旧组件备份到管理器里，不会动你的模组和设置文件夹；游戏运行时不能修复。", 13, "#A9AFB8"),
             SafetyLabel("可信的 BepInEx 文件夹（请确认来源可信）：", 13),
             SafetyInput(rootInput, v =>
             {
@@ -812,6 +818,18 @@ public sealed partial class MainWindow
         }
     }
 
+    private void InstallSharedPackage()
+    {
+        var zip = Pick("ZIP (*.zip)|*.zip");
+        if (string.IsNullOrEmpty(zip)) return;
+        Run(() =>
+        {
+            var hash = Fs.Hash(zip);
+            if (!Confirm("安装共享组件？仅选择可信压缩包。启动补丁可执行代码，会随每个整合包加载。翻译和补丁不会随整合包切换而卸载。已有不同文件不会覆盖。\n" + zip)) return;
+            M.InstallShared(zip, hash);
+        }, "共享文件检查完成，请查看日志");
+    }
+
     private void SafetyOnAdopt()
     {
         _safetySettingsNotice = null;
@@ -845,14 +863,13 @@ public sealed partial class MainWindow
             if (!File.Exists(exe))
                 throw new InvalidOperationException("还不能开始管理：这个游戏文件夹里没有 Darkwood.exe，请选择包含 Darkwood.exe 的那个文件夹：" + exe);
             string bep = Path.Combine(game, "BepInEx");
-            if (!Directory.Exists(bep))
-                throw new InvalidOperationException("还不能开始管理：游戏文件夹里缺少 BepInEx 文件夹：" + bep + "（请先安装 BepInEx 5，或先“只保存文件夹设置”，再修复游戏组件）。");
+            string loader = Manager.LoaderPlan(game);
             Fs.Name(profile);
 
             string pluginsState = SafetyDirStateText(Path.Combine(bep, "plugins"));
             string configState = SafetyDirStateText(Path.Combine(bep, "config"));
             string savesState = SafetySavesProbeText(saves);
-            string confirmText = "开始管理 Darkwood？\n\n" +
+            string confirmText = "开始管理 Darkwood？\n\n" + loader + "\n" +
                 "游戏文件夹：" + game + "\n" +
                 "游戏文件夹检查：" + SafetyGameProbeText(game) + "\n" +
                 "现有模组文件：" + pluginsState + "\n" +
@@ -868,6 +885,7 @@ public sealed partial class MainWindow
             Run(() =>
             {
                 M.Configure(game, saves, forceCopy);
+                M.EnsureRuntime();
                 M.Adopt(profile);
                 _safetyGamePath = null;
                 _safetySavesPath = null;
@@ -1242,7 +1260,7 @@ public sealed partial class MainWindow
             string exe = Path.Combine(full, "Darkwood.exe");
             string bep = Path.Combine(full, "BepInEx");
             return "Darkwood.exe：" + (File.Exists(exe) ? "已找到" : "没有找到") +
-                "；BepInEx 文件夹：" + (Directory.Exists(bep) ? "存在" : "缺失（需要先安装 BepInEx 5 或修复游戏组件）");
+                "；BepInEx 文件夹：" + (Directory.Exists(bep) ? "存在" : "未发现（纯净游戏确认开始管理时会安装）");
         }
         catch (Exception ex)
         {

@@ -132,6 +132,8 @@ namespace Dmm.Tests
             Run("Junction 创建移除保留目标", () => TestJunction(root));
             Run("LifecycleTests.Run 独立套件", () => LifecycleTests.Run(root));
 
+            if (Environment.GetEnvironmentVariable("DMM_RUNTIME_TEST") == "1")
+                Run("Runtime integration", () => RuntimeTests.Check(Path.Combine(root,"runtime")));
             int total = _passed + _failed;
             Console.WriteLine($"SUMMARY: total={total} passed={_passed} failed={_failed}");
             if (_failed > 0)

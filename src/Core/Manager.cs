@@ -391,7 +391,9 @@ public sealed partial class Manager
         return Profiles.Load(L, active);
     }
 
-    public void RepairBase(string trustedRoot)
+    public void RepairBase(string trustedRoot) => RepairBaseChecked(trustedRoot, null);
+
+    private void RepairBaseChecked(string trustedRoot, Action<string>? check)
     {
         Locked(() =>
         {
@@ -449,6 +451,7 @@ public sealed partial class Manager
             Log("开始修复基线：游戏=" + game + "；可信基线=" + trusted + "；修复前快照=" + snapshot.Id);
             try
             {
+                check?.Invoke(game);
                 Doctor.RepairBase(L, game, trusted);
             }
             catch (Exception ex)

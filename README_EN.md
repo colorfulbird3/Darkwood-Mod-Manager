@@ -1,6 +1,6 @@
 # Darkwood Mod Manager
 
-[Download v0.1.0 (Windows x64)](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.0/Darkwood-Mod-Manager-v0.1.0-win-x64.zip) · [简体中文](README.md) · [Compatibility](docs/compatibility.md#compatibility)
+[Download v0.1.1 (Windows x64)](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.1/Darkwood-Mod-Manager-v0.1.1-win-x64.zip) · [简体中文](README.md) · [Compatibility](docs/compatibility.md#compatibility)
 
 DMM manages local BepInEx 5 mods for the Windows Steam version of Darkwood. The desktop interface is in Simplified Chinese.
 
@@ -12,7 +12,7 @@ Download the Windows x64 ZIP above, extract it to a separate folder and run `Dar
 
 ## First setup
 
-1. Install [BepInEx 5](https://github.com/BepInEx/BepInEx/releases), start Darkwood once, then exit completely. Make a separate backup of your saves.
+1. Exit the game and back up your saves. Keep the included BepInEx ZIP beside DMM. Start managing installs BepInEx 5.4.23.5 offline on clean installations or reuses a working BepInEx 5 installation, including DMF.
 2. Check the game and save folders in DMM. The game folder should contain `Darkwood.exe`.
 3. Open **设置** (Settings) and click **开始管理** (Start managing). DMM captures the existing `BepInEx/plugins` and `BepInEx/config` folders as your first profile.
 4. On the home screen, use **选择 ZIP 文件** (Choose ZIP) or **选择文件夹** (Choose folder). Check the preview before adding the mod to the current profile. Download mods yourself from sources you trust.
