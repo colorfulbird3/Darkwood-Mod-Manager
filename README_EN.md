@@ -1,6 +1,6 @@
 # Darkwood Mod Manager
 
-[简体中文](README.md) · [Compatibility](docs/compatibility.md#compatibility)
+[Download v0.1.0 (Windows x64)](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.0/Darkwood-Mod-Manager-v0.1.0-win-x64.zip) · [简体中文](README.md) · [Compatibility](docs/compatibility.md#compatibility)
 
 DMM manages local BepInEx 5 mods for the Windows Steam version of Darkwood. The desktop interface is in Simplified Chinese.
 
@@ -8,16 +8,7 @@ Keep a profile for solo play and another for co-op. Each profile remembers its m
 
 ![DMM home screen with three plugins enabled in a solo profile](docs/home.png)
 
-## Build and run
-
-Only source code is available at the moment. Install the .NET 7 SDK on Windows and run these commands in PowerShell from the repository root.
-
-```powershell
-dotnet build DarkwoodModManager.sln -c Release
-& '.\src\Desktop\bin\Release\net7.0-windows\Darkwood Mod Manager.exe'
-```
-
-Keep the executable together with the other files in the output folder. To run the offline test suite, use `.\tools\test.ps1`. It creates a mock installation in a temporary directory and does not require Darkwood.
+Download the Windows x64 ZIP above, extract it to a separate folder and run `Darkwood Mod Manager.exe`. The .NET runtime is included.
 
 ## First setup
 
@@ -42,3 +33,14 @@ If mods stop loading after a game update, check **安全体检** (Diagnostics) a
 When [reporting a problem](https://github.com/colorfulbird3/Darkwood-Mod-Manager/issues), include the DMM, game and mod versions and steps to reproduce it. Paste the relevant lines from **日志** (Logs) or `BepInEx/LogOutput.log` after removing personal paths, usernames and network addresses.
 
 DMM works independently of [DMF](https://github.com/colorfulbird3/Darkwood-Multiplayer-framework). This is an unofficial community project, unaffiliated with Acid Wizard Studio.
+
+## Build and run
+
+Install the .NET 7 SDK on Windows and run these commands in PowerShell from the repository root.
+
+```powershell
+dotnet build DarkwoodModManager.sln -c Release
+& '.\src\Desktop\bin\Release\net7.0-windows\Darkwood Mod Manager.exe'
+```
+
+Keep the executable together with the other files in the output folder. To run the offline test suite, use `.\tools\test.ps1`. It creates a mock installation in a temporary directory and does not require Darkwood.

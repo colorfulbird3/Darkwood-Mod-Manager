@@ -1,6 +1,6 @@
 # 更新记录
 
-## 尚未发布
+## [v0.1.0](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/tag/v0.1.0) · 2026-12-19
 
 - 导入本地 ZIP 或文件夹，预览插件名和版本。
 - 创建、复制和切换整合包，分别保存模组开关和配置。
