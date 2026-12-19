@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net7.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>11</LangVersion>
+    <UseSharedCompilation>false</UseSharedCompilation>
+    <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
+    <AssemblyName>Dmm.Tests</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../src/Core/Dmm.Core.csproj" />
+  </ItemGroup>
+</Project>
