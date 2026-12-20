@@ -1,5 +1,7 @@
 # Darkwood Mod Manager
 
+**作者 / Author** · [colorfulbird3](https://github.com/colorfulbird3)
+
 [下载 v0.1.1（Windows x64）](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.1/Darkwood-Mod-Manager-v0.1.1-win-x64.zip) · [English](README_EN.md) · [模组兼容性](docs/compatibility.md) · [从源码构建](#从源码构建)
 
 DMM 是给《阴暗森林》（Darkwood）用的本地模组管理器，支持 Windows 上的 Steam 版和 BepInEx 5。

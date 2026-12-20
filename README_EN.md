@@ -1,5 +1,7 @@
 # Darkwood Mod Manager
 
+**作者 / Author** · [colorfulbird3](https://github.com/colorfulbird3)
+
 [Download v0.1.1 (Windows x64)](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.1/Darkwood-Mod-Manager-v0.1.1-win-x64.zip) · [简体中文](README.md) · [Compatibility](docs/compatibility.md#compatibility)
 
 DMM manages local BepInEx 5 mods for the Windows Steam version of Darkwood. The desktop interface is in Simplified Chinese.
