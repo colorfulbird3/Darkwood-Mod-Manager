@@ -2,6 +2,8 @@
 
 ## [v0.1.1](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/tag/v0.1.1)
 
+- 在设置页的 Language 中选择中文或 English，重启后保留选择。 / Open Settings (设置) → Language to switch between Chinese and English. DMM remembers your choice.
+
 - 随附 BepInEx 5.4.23.5 x64。首次管理纯净游戏时离线安装，已有可用环境直接复用。
 - 设置里可以用随附版本修复缺失组件，保留现有插件和配置。
 - 支持单独导入全局启动补丁及翻译 ZIP，避免把 BepInEx/Translation 错放进插件目录。

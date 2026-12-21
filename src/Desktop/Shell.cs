@@ -61,16 +61,16 @@ public sealed partial class MainWindow : Window
     private static Style? _shellListBoxItemStyle;
     private static Style? _shellToolTipStyle;
 
-    private static readonly (string Key, string Label)[] ShellNavItems = new (string Key, string Label)[]
+    private static (string Key, string Label)[] ShellNavItems => new (string Key, string Label)[]
     {
-        ("home", "首页"),
+        ("home", L("首页", "Home")),
         ("mods", "MOD"),
-        ("store", "MOD库"),
-        ("profiles", "整合包"),
-        ("saves", "存档"),
-        ("doctor", "安全体检"),
-        ("settings", "设置"),
-        ("logs", "日志")
+        ("store", L("MOD库", "MOD Library")),
+        ("profiles", L("整合包", "Playsets")),
+        ("saves", L("存档", "Saves")),
+        ("doctor", L("安全体检", "Health Check")),
+        ("settings", L("设置", "Settings")),
+        ("logs", L("日志", "Logs"))
     };
 
     // ---------------------------------------------------------------------
@@ -101,7 +101,7 @@ public sealed partial class MainWindow : Window
                 }
                 try
                 {
-                    MessageBox.Show("界面发生未处理异常：" + detail, "Darkwood Mod Manager", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(L("界面发生未处理异常：", "Unhandled UI error: ") + detail, "Darkwood Mod Manager", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
                 catch
                 {
@@ -116,7 +116,7 @@ public sealed partial class MainWindow : Window
         {
             try
             {
-                MessageBox.Show("启动失败：" + ShellErrorText(ex), "Darkwood Mod Manager", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(L("启动失败：", "Startup failed: ") + ShellErrorText(ex), "Darkwood Mod Manager", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch
             {
@@ -139,21 +139,21 @@ public sealed partial class MainWindow : Window
                 if (string.Equals(arg, "--home", StringComparison.OrdinalIgnoreCase))
                 {
                     if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]))
-                        throw new InvalidOperationException("参数 --home 缺少管理器目录路径。用法：--home <绝对路径>");
+                        throw new InvalidOperationException(L("参数 --home 缺少管理器目录路径。用法：--home <绝对路径>", "Missing path after --home."));
                     home = args[++i];
                 }
                 else if (arg.StartsWith("--home=", StringComparison.OrdinalIgnoreCase))
                 {
                     home = arg.Substring("--home=".Length);
                     if (string.IsNullOrWhiteSpace(home))
-                        throw new InvalidOperationException("参数 --home= 缺少管理器目录路径。用法：--home=<绝对路径>");
+                        throw new InvalidOperationException(L("参数 --home= 缺少管理器目录路径。用法：--home=<绝对路径>", "Missing path after --home=."));
                 }
             }
         }
         if (home == null) return Manager.DefaultHome();
         string trimmed = home.Trim().Trim('"');
         if (trimmed.Length == 0)
-            throw new InvalidOperationException("--home 指定的管理器目录为空。");
+            throw new InvalidOperationException(L("--home 指定的管理器目录为空。", "Empty home path."));
         if (!Path.IsPathFullyQualified(trimmed))
         {
             try
@@ -162,7 +162,7 @@ public sealed partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException("--home 指定的管理器目录无效：" + home, ex);
+                throw new InvalidOperationException(L("--home 指定的管理器目录无效：", "Invalid home path: ") + home, ex);
             }
         }
         return trimmed;
@@ -171,6 +171,8 @@ public sealed partial class MainWindow : Window
     public MainWindow(string home)
     {
         M = new Manager(home);
+        languageFile = Path.Combine(home, "language.txt");
+        english = ReadLanguage(languageFile);
         ShellApplyTheme(this);
         Width = 1180;
         Height = 770;
@@ -178,7 +180,7 @@ public sealed partial class MainWindow : Window
         MinHeight = 650;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Title = "Darkwood Mod Manager · 深林模组管理器";
+        Title = L("Darkwood Mod Manager · 深林模组管理器", "Darkwood Mod Manager");
 
         _shellGuideGame = M.S.Game ?? "";
         _shellGuideSaves = M.S.Saves ?? "";
@@ -194,7 +196,7 @@ public sealed partial class MainWindow : Window
         if (_shellBusy)
         {
             e.Cancel = true;
-            ShellSetFeedback("游戏正在运行或启动校验尚未结束：请先退出 Darkwood，等待管理器完成监测后再关闭窗口。", "warning");
+            ShellSetFeedback(L("游戏正在运行或启动校验尚未结束：请先退出 Darkwood，等待管理器完成监测后再关闭窗口。", "Exit Darkwood and wait for monitoring to finish before closing DMM."), "warning");
         }
     }
 
@@ -602,7 +604,7 @@ public sealed partial class MainWindow : Window
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "深林 · 本地模组管理器",
+            Text = L("深林 · 本地模组管理器", "Local mod manager"),
             FontSize = 11.5,
             Foreground = ShellBrush("#93A398")
         });
@@ -613,7 +615,7 @@ public sealed partial class MainWindow : Window
         _shellNavPanel = new StackPanel { Margin = new Thickness(12, 10, 12, 8), VerticalAlignment = VerticalAlignment.Top };
         var navTitle = new TextBlock
         {
-            Text = "导航",
+            Text = L("导航", "Navigation"),
             FontSize = 10.5,
             Foreground = ShellBrush("#77897D"),
             Margin = new Thickness(10, 0, 0, 6)
@@ -636,13 +638,13 @@ public sealed partial class MainWindow : Window
         });
         footer.Children.Add(new TextBlock
         {
-            Text = "版本 " + ShellVersion(),
+            Text = L("版本 ", "Version ") + ShellVersion(),
             FontSize = 11.5,
             Foreground = ShellBrush("#A9B7AC")
         });
         var tagline = new TextBlock
         {
-            Text = "本地离线 · 不改动游戏核心",
+            Text = L("本地离线 · 不改动游戏核心", "Offline · Game core untouched"),
             FontSize = 11,
             Foreground = ShellBrush("#7F9185"),
             Margin = new Thickness(0, 3, 0, 0)
@@ -650,7 +652,7 @@ public sealed partial class MainWindow : Window
         footer.Children.Add(tagline);
         var rootLabel = new TextBlock
         {
-            Text = "管理器目录",
+            Text = L("管理器目录", "Manager folder"),
             FontSize = 10.5,
             Foreground = ShellBrush("#6F8175"),
             Margin = new Thickness(0, 10, 0, 2)
@@ -833,7 +835,7 @@ public sealed partial class MainWindow : Window
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center
         };
-        ToolTipService.SetToolTip(dismiss, "关闭提示");
+        ToolTipService.SetToolTip(dismiss, L("关闭提示", "Dismiss"));
         dismiss.Click += (_, __) => ShellClearFeedback();
 
         var inner = new Grid();
@@ -901,7 +903,7 @@ public sealed partial class MainWindow : Window
 
     private static string ShellErrorText(Exception? ex)
     {
-        if (ex == null) return "未知错误";
+        if (ex == null) return L("未知错误", "Unknown error");
         var sb = new StringBuilder();
         int depth = 0;
         Exception? current = ex;
@@ -951,7 +953,7 @@ public sealed partial class MainWindow : Window
                 }
                 catch (Exception ex)
                 {
-                    ShellSetFeedback("操作失败：" + ShellErrorText(ex), "error");
+                    ShellSetFeedback(L("操作失败：", "Operation failed: ") + ShellErrorText(ex), "error");
                 }
             };
         }
@@ -1023,11 +1025,11 @@ public sealed partial class MainWindow : Window
         try
         {
             action();
-            ShellSetFeedback(string.IsNullOrWhiteSpace(success) ? "操作完成。" : success, "success");
+            ShellSetFeedback(string.IsNullOrWhiteSpace(success) ? L("操作完成。", "Done.") : success, "success");
         }
         catch (Exception ex)
         {
-            ShellSetFeedback("操作失败：" + ShellErrorText(ex), "error");
+            ShellSetFeedback(L("操作失败：", "Operation failed: ") + ShellErrorText(ex), "error");
         }
         finally
         {
@@ -1037,7 +1039,7 @@ public sealed partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                ShellSetFeedback("刷新界面失败：" + ShellErrorText(ex), "error");
+                ShellSetFeedback(L("刷新界面失败：", "Refresh failed: ") + ShellErrorText(ex), "error");
             }
         }
     }
@@ -1046,7 +1048,7 @@ public sealed partial class MainWindow : Window
     {
         if (!Dispatcher.CheckAccess())
             return (bool)Dispatcher.Invoke(new Func<bool>(() => Confirm(text)));
-        Window dialog = ShellDialog("请确认", 540, out StackPanel body);
+        Window dialog = ShellDialog(L("请确认", "Please confirm"), 540, out StackPanel body);
         var message = Txt(text ?? "", 13.5, "#D8DFD6");
         message.LineHeight = 22;
         message.Margin = new Thickness(0, 0, 0, 16);
@@ -1054,10 +1056,10 @@ public sealed partial class MainWindow : Window
 
         bool result = false;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var cancel = Btn("取消", () => { result = false; dialog.Close(); }, false);
+        var cancel = Btn(L("取消", "Cancel"), () => { result = false; dialog.Close(); }, false);
         cancel.IsCancel = true;
         cancel.Margin = new Thickness(0, 0, 10, 0);
-        var ok = Btn("确认", () => { result = true; dialog.Close(); }, true);
+        var ok = Btn(L("确认", "Confirm"), () => { result = true; dialog.Close(); }, true);
         buttons.Children.Add(cancel);
         buttons.Children.Add(ok);
         body.Children.Add(buttons);
@@ -1075,7 +1077,7 @@ public sealed partial class MainWindow : Window
     {
         if (!Dispatcher.CheckAccess())
             return (string?)Dispatcher.Invoke(new Func<string?>(() => Ask(title, initial)));
-        Window dialog = ShellDialog(string.IsNullOrWhiteSpace(title) ? "输入" : title, 520, out StackPanel body);
+        Window dialog = ShellDialog(string.IsNullOrWhiteSpace(title) ? L("输入", "Input") : title, 520, out StackPanel body);
         var input = new TextBox
         {
             Text = initial ?? "",
@@ -1089,10 +1091,10 @@ public sealed partial class MainWindow : Window
 
         string? result = null;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var cancel = Btn("取消", () => { result = null; dialog.Close(); }, false);
+        var cancel = Btn(L("取消", "Cancel"), () => { result = null; dialog.Close(); }, false);
         cancel.IsCancel = true;
         cancel.Margin = new Thickness(0, 0, 10, 0);
-        var ok = Btn("确定", () => { result = input.Text ?? ""; dialog.Close(); }, true);
+        var ok = Btn(L("确定", "OK"), () => { result = input.Text ?? ""; dialog.Close(); }, true);
         ok.IsDefault = true;
         buttons.Children.Add(cancel);
         buttons.Children.Add(ok);
@@ -1117,7 +1119,7 @@ public sealed partial class MainWindow : Window
         try
         {
             using var dialog = new System.Windows.Forms.FolderBrowserDialog();
-            dialog.Description = "选择文件夹";
+            dialog.Description = L("选择文件夹", "Select folder");
             dialog.ShowNewFolderButton = false;
             System.Windows.Forms.DialogResult result = dialog.ShowDialog();
             if (result == System.Windows.Forms.DialogResult.OK && !string.IsNullOrWhiteSpace(dialog.SelectedPath))
@@ -1126,7 +1128,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            ShellSetFeedback("无法打开文件夹选择器：" + ShellErrorText(ex), "error");
+            ShellSetFeedback(L("无法打开文件夹选择器：", "Cannot open folder picker: ") + ShellErrorText(ex), "error");
             return null;
         }
     }
@@ -1137,8 +1139,8 @@ public sealed partial class MainWindow : Window
         {
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "选择文件",
-                Filter = string.IsNullOrWhiteSpace(filter) ? "所有文件 (*.*)|*.*" : filter,
+                Title = L("选择文件", "Select file"),
+                Filter = string.IsNullOrWhiteSpace(filter) ? L("所有文件 (*.*)|*.*", "All files (*.*)|*.*") : filter,
                 CheckFileExists = true,
                 CheckPathExists = true,
                 Multiselect = false
@@ -1148,7 +1150,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            ShellSetFeedback("无法打开文件选择器：" + ShellErrorText(ex), "error");
+            ShellSetFeedback(L("无法打开文件选择器：", "Cannot open file picker: ") + ShellErrorText(ex), "error");
             return null;
         }
     }
@@ -1212,16 +1214,16 @@ public sealed partial class MainWindow : Window
                     break;
             }
             if (view == null)
-                view = Stack(Txt("此页面暂不可用。", 14, "#E5B45C"));
+                view = Stack(Txt(L("此页面暂不可用。", "Page unavailable."), 14, "#E5B45C"));
         }
         catch (Exception ex)
         {
             view = Stack(
-                Txt("页面加载失败", 20, "#F29A8F"),
-                Txt("加载“" + _shellPageKey + "”页面时发生异常：" + ShellErrorText(ex), 13, "#D8DFD6"),
+                Txt(L("页面加载失败", "Page load failed"), 20, "#F29A8F"),
+                Txt(L("加载“", "Error loading “") + _shellPageKey + L("”页面时发生异常：", "”: ") + ShellErrorText(ex), 13, "#D8DFD6"),
                 Row(
-                    Btn("返回首页", () => ShowPage("home"), true),
-                    Btn("重试刷新", () => RefreshView(), false)
+                    Btn(L("返回首页", "Home"), () => ShowPage("home"), true),
+                    Btn(L("重试刷新", "Retry"), () => RefreshView(), false)
                 )
             );
         }
@@ -1280,7 +1282,7 @@ public sealed partial class MainWindow : Window
             if (_shellBusy) return;
             if (!M.S.Managed)
             {
-                ShellSetFeedback("还没有开始管理游戏：请先到“设置”确认并开始管理，然后再启动。", "warning");
+                ShellSetFeedback(L("还没有开始管理游戏：请先到“设置”确认并开始管理，然后再启动。", "Start managing Darkwood in Settings first."), "warning");
                 ShowPage("settings");
                 return;
             }
@@ -1288,7 +1290,7 @@ public sealed partial class MainWindow : Window
             try { running = M.IsRunning(); } catch { running = false; }
             if (running)
             {
-                ShellSetFeedback("Darkwood 正在运行或存在运行会话，请先退出游戏并等待监测结束。", "warning");
+                ShellSetFeedback(L("Darkwood 正在运行或存在运行会话，请先退出游戏并等待监测结束。", "Darkwood is running or a session is active."), "warning");
                 RefreshView();
                 return;
             }
@@ -1296,9 +1298,9 @@ public sealed partial class MainWindow : Window
             {
                 var steam = System.Diagnostics.Process.GetProcessesByName("steam");
                 foreach (var process in steam) process.Dispose();
-                if (steam.Length == 0 && !Confirm("Steam 还没打开。建议先打开 Steam，再回来启动游戏，否则可能加载不到模组。\n仍要直接启动吗？")) return;
+                if (steam.Length == 0 && !Confirm(L("Steam 还没打开。建议先打开 Steam，再回来启动游戏，否则可能加载不到模组。\n仍要直接启动吗？", "Start Steam first. Continue anyway?"))) return;
             }
-            ShellSetBusy(true, "正在检查模组并备份存档…");
+            ShellSetBusy(true, L("正在检查模组并备份存档…", "Checking mods and backing up saves…"));
             await Task.Yield();
             int code = await Task.Run<int>(async () => await M.LaunchAsync());
 
@@ -1309,7 +1311,7 @@ public sealed partial class MainWindow : Window
             {
                 _shellCrashNotice = crash;
                 RefreshView();
-                ShellSetFeedback("游戏没有正常退出：详情已保留，可以在首页用空整合包启动，或恢复上一整合包。", "error");
+                ShellSetFeedback(L("游戏没有正常退出：详情已保留，可以在首页用空整合包启动，或恢复上一整合包。", "Game exited unexpectedly. See Home for details."), "error");
                 string choice = ShellCrashDialog(crash);
                 if (choice == "empty") ShellUseEmptyProfile();
                 else if (choice == "previous") ShellUsePreviousProfile();
@@ -1318,12 +1320,12 @@ public sealed partial class MainWindow : Window
             else if (code == 0)
             {
                 RefreshView();
-                ShellSetFeedback("Darkwood 已正常退出。", "success");
+                ShellSetFeedback(L("Darkwood 已正常退出。", "Darkwood closed normally."), "success");
             }
             else
             {
                 RefreshView();
-                ShellSetFeedback("Darkwood 已退出，但没有正常结束（退出码 " + code + "）；详情已记到日志和最近错误。", "warning");
+                ShellSetFeedback(L("Darkwood 已退出，但没有正常结束（退出码 ", "Darkwood exited unexpectedly (code ") + code + L("）；详情已记到日志和最近错误。", "). See logs for details."), "warning");
             }
         }
         catch (Exception ex)
@@ -1333,7 +1335,7 @@ public sealed partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(crash)) _shellCrashNotice = crash;
             ShellSetBusy(false);
             try { RefreshView(); } catch { }
-            ShellSetFeedback("启动失败：" + ShellErrorText(ex), "error");
+            ShellSetFeedback(L("启动失败：", "Startup failed: ") + ShellErrorText(ex), "error");
         }
         finally
         {
@@ -1407,7 +1409,7 @@ public sealed partial class MainWindow : Window
 
     private void ShellUseEmptyProfile()
     {
-        if (!Confirm("将新建一个不含模组的空整合包并设为当前整合包。\n\n当前整合包会保留，不会删除文件；切换前会检查配置并备份存档。继续吗？"))
+        if (!Confirm(L("将新建一个不含模组的空整合包并设为当前整合包。\n\n当前整合包会保留，不会删除文件；切换前会检查配置并备份存档。继续吗？", "Create and activate an empty playset? Your current playset will be kept.")))
             return;
         Run(() =>
         {
@@ -1415,7 +1417,7 @@ public sealed partial class MainWindow : Window
             M.Create(name, null);
             M.Switch(name);
             _shellCrashCardDismissed = true;
-        }, "已切换到空整合包，现在可以尝试启动游戏。");
+        }, L("已切换到空整合包，现在可以尝试启动游戏。", "Empty playset active. Try launching again."));
     }
 
     private void ShellUsePreviousProfile()
@@ -1423,21 +1425,21 @@ public sealed partial class MainWindow : Window
         string previous = M.S.Previous ?? "";
         if (string.IsNullOrWhiteSpace(previous) || string.Equals(previous, M.S.Active ?? "", StringComparison.OrdinalIgnoreCase))
         {
-            ShellSetFeedback("没有可恢复的上一整合包。", "warning");
+            ShellSetFeedback(L("没有可恢复的上一整合包。", "No previous playset available."), "warning");
             return;
         }
-        if (!Confirm("将把上一整合包“" + previous + "”切回当前整合包。\n\n当前整合包会保留；切换前会检查配置并备份存档。继续吗？"))
+        if (!Confirm(L("将把上一整合包“", "Restore “") + previous + L("”切回当前整合包。\n\n当前整合包会保留；切换前会检查配置并备份存档。继续吗？", "” as the active playset? Your current playset will be kept.")))
             return;
         Run(() =>
         {
             M.RestorePrevious();
             _shellCrashCardDismissed = true;
-        }, "已恢复上一整合包“" + previous + "”。");
+        }, L("已恢复上一整合包“", "Restored “") + previous + "”。");
     }
 
     private string ShellCrashDialog(string notice)
     {
-        Window dialog = ShellDialog("游戏异常退出", 600, out StackPanel body);
+        Window dialog = ShellDialog(L("游戏异常退出", "Unexpected exit"), 600, out StackPanel body);
         var text = Txt(notice ?? "", 13, "#F0D5CE");
         text.LineHeight = 21;
         var scroll = new ScrollViewer
@@ -1450,20 +1452,20 @@ public sealed partial class MainWindow : Window
             Focusable = false
         };
         body.Children.Add(scroll);
-        var desc = Txt("Darkwood 上次没有正常退出。可以改用不含模组的空整合包启动，或恢复上一整合包；切换时会检查配置并备份存档。", 12.5, "#D6E0D7");
+        var desc = Txt(L("Darkwood 上次没有正常退出。可以改用不含模组的空整合包启动，或恢复上一整合包；切换时会检查配置并备份存档。", "Darkwood closed unexpectedly. Try an empty playset or restore your previous one."), 12.5, "#D6E0D7");
         desc.Margin = new Thickness(0, 0, 0, 14);
         body.Children.Add(desc);
 
         string result = "later";
         bool hasPrevious = ShellHasPrevious();
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var later = Btn("稍后决定", () => { result = "later"; dialog.Close(); }, false);
+        var later = Btn(L("稍后决定", "Later"), () => { result = "later"; dialog.Close(); }, false);
         later.Margin = new Thickness(0, 0, 10, 0);
-        var empty = Btn("使用空整合包", () => { result = "empty"; dialog.Close(); }, !hasPrevious);
+        var empty = Btn(L("使用空整合包", "Use empty playset"), () => { result = "empty"; dialog.Close(); }, !hasPrevious);
         empty.Margin = new Thickness(0, 0, 10, 0);
-        var previous = Btn("恢复上一整合包", () => { result = "previous"; dialog.Close(); }, hasPrevious);
+        var previous = Btn(L("恢复上一整合包", "Restore previous"), () => { result = "previous"; dialog.Close(); }, hasPrevious);
         previous.IsEnabled = hasPrevious;
-        if (!hasPrevious) ToolTipService.SetToolTip(previous, "没有可恢复的上一整合包。");
+        if (!hasPrevious) ToolTipService.SetToolTip(previous, L("没有可恢复的上一整合包。", "No previous playset available."));
         buttons.Children.Add(later);
         buttons.Children.Add(empty);
         buttons.Children.Add(previous);
@@ -1480,15 +1482,15 @@ public sealed partial class MainWindow : Window
 
     private void ShellShowFatal(string detail)
     {
-        ShellSetFeedback("界面发生未处理异常：" + detail, "error");
+        ShellSetFeedback(L("界面发生未处理异常：", "Unhandled UI error: ") + detail, "error");
         try
         {
-            Window dialog = ShellDialog("界面异常", 580, out StackPanel body);
-            var text = Txt("界面出了点问题，已经拦住，程序不会直接退出。请把下面的信息留给帮忙排查的人：\n\n" + detail, 13, "#F0D5CE");
+            Window dialog = ShellDialog(L("界面异常", "UI error"), 580, out StackPanel body);
+            var text = Txt(L("界面出了点问题，已经拦住，程序不会直接退出。请把下面的信息留给帮忙排查的人：\n\n", "DMM caught an error. Check the logs for details.") + detail, 13, "#F0D5CE");
             text.LineHeight = 21;
             text.Margin = new Thickness(0, 0, 0, 16);
             body.Children.Add(text);
-            var ok = Btn("知道了", () => dialog.Close(), true);
+            var ok = Btn(L("知道了", "OK"), () => dialog.Close(), true);
             ok.HorizontalAlignment = HorizontalAlignment.Right;
             body.Children.Add(ok);
             ShellOwnDialog(dialog);
@@ -1559,7 +1561,7 @@ public sealed partial class MainWindow : Window
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center
         };
-        ToolTipService.SetToolTip(close, "关闭");
+        ToolTipService.SetToolTip(close, L("关闭", "Close"));
         close.Click += (_, __) => { try { dialog.Close(); } catch { } };
         header.Children.Add(titleText);
         Grid.SetColumn(titleText, 0);
@@ -1668,13 +1670,13 @@ public sealed partial class MainWindow : Window
     private Border ShellUnmanagedNextCard()
     {
         var panel = new StackPanel();
-        panel.Children.Add(ShellCardHeader("下一步：开始管理游戏", "只需再到设置里确认一次"));
-        TextBlock text = Txt("第一次开始管理时，会先备份你现有的模组和设置，并把原模组保留为一个整合包，不会删除原模组。开始前请先完全退出 Darkwood。", 13, "#C9D5CB");
+        panel.Children.Add(ShellCardHeader(L("下一步：开始管理游戏", "Next: start managing"), L("只需再到设置里确认一次", "Confirm in Settings")));
+        TextBlock text = Txt(L("第一次开始管理时，会先备份你现有的模组和设置，并把原模组保留为一个整合包，不会删除原模组。开始前请先完全退出 Darkwood。", "DMM backs up existing mods and settings before managing the game."), 13, "#C9D5CB");
         text.Margin = new Thickness(0, 0, 0, 12);
         panel.Children.Add(text);
         var row = new WrapPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(ShellActionBtn("前往设置并开始管理", () => ShowPage("settings"), true));
-        row.Children.Add(ShellActionBtn("查看体检结果", () => ShowPage("doctor"), false));
+        row.Children.Add(ShellActionBtn(L("前往设置并开始管理", "Open Settings"), () => ShowPage("settings"), true));
+        row.Children.Add(ShellActionBtn(L("查看体检结果", "Health Check"), () => ShowPage("doctor"), false));
         panel.Children.Add(row);
         return Card(panel);
     }
@@ -1696,25 +1698,25 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            return new List<Finding> { new Finding("error", "inspect.ui", "检查游戏环境失败：" + ShellErrorText(ex)) };
+            return new List<Finding> { new Finding("error", "inspect.ui", L("检查游戏环境失败：", "Environment check failed: ") + ShellErrorText(ex)) };
         }
     }
 
     private Border ShellHero(bool managed, Profile? current, int enabled, int total, int errors, int warnings, int oks, string currentError)
     {
         string activeTitle;
-        if (!managed) activeTitle = "还没开始管理游戏";
+        if (!managed) activeTitle = L("还没开始管理游戏", "Not managed yet");
         else if (current != null && !string.IsNullOrWhiteSpace(current.Name)) activeTitle = current.Name;
         else if (!string.IsNullOrWhiteSpace(M.S.Active)) activeTitle = M.S.Active;
-        else activeTitle = "还没有当前整合包";
+        else activeTitle = L("还没有当前整合包", "No active playset");
 
         string subtitle;
         if (!managed)
-            subtitle = "先退出游戏，再去设置里点“开始管理”。已有模组会先备份，再放进第一个整合包。";
+            subtitle = L("先退出游戏，再去设置里点“开始管理”。已有模组会先备份，再放进第一个整合包。", "Exit the game and start managing it in Settings. Existing mods will be backed up.");
         else if (!string.IsNullOrEmpty(currentError))
-            subtitle = "读取当前整合包失败，请到“安全体检”或日志里查看原因，再决定是否继续。";
+            subtitle = L("读取当前整合包失败，请到“安全体检”或日志里查看原因，再决定是否继续。", "Cannot read playset. Check Health Check or Logs.");
         else
-            subtitle = "先打开 Steam，再启动游戏。每次启动前都会检查模组并备份存档。";
+            subtitle = L("先打开 Steam，再启动游戏。每次启动前都会检查模组并备份存档。", "Start Steam first. DMM backs up saves before launch.");
 
         string safetyFg;
         string safetyBg;
@@ -1722,19 +1724,19 @@ public sealed partial class MainWindow : Window
         string safetyShort;
         if (errors > 0)
         {
-            safetyFg = "#F29A8F"; safetyBg = "#2B1916"; safetyBorder = "#5E322C"; safetyShort = "需处理（" + errors + " 项）";
+            safetyFg = "#F29A8F"; safetyBg = "#2B1916"; safetyBorder = "#5E322C"; safetyShort = L("需处理（", "Errors (") + errors + L(" 项）", ")");
         }
         else if (warnings > 0)
         {
-            safetyFg = "#F0C575"; safetyBg = "#2A2317"; safetyBorder = "#5C4A27"; safetyShort = "要留意（" + warnings + " 项）";
+            safetyFg = "#F0C575"; safetyBg = "#2A2317"; safetyBorder = "#5C4A27"; safetyShort = L("要留意（", "Warnings (") + warnings + L(" 项）", ")");
         }
         else
         {
-            safetyFg = "#8FD3A9"; safetyBg = "#14261D"; safetyBorder = "#2F5A44"; safetyShort = "正常 · 通过 " + oks + " 项";
+            safetyFg = "#8FD3A9"; safetyBg = "#14261D"; safetyBorder = "#2F5A44"; safetyShort = L("正常 · 通过 ", "Passed · ") + oks + L(" 项", " checks");
         }
 
         var content = new StackPanel();
-        content.Children.Add(ShellOverline("当前整合包"));
+        content.Children.Add(ShellOverline(L("当前整合包", "Active playset")));
         var title = Txt(activeTitle, 28, "#F7F3E8");
         title.FontWeight = FontWeights.Bold;
         title.Margin = new Thickness(0, 0, 0, 6);
@@ -1748,9 +1750,9 @@ public sealed partial class MainWindow : Window
         var pills = new WrapPanel { Orientation = Orientation.Horizontal };
         if (managed)
         {
-            pills.Children.Add(ShellPill("已启用 " + enabled + " / " + total + " 个模组", "#DDE7DE", "#1B2A22", "#355043"));
-            pills.Children.Add(ShellPill(errors + warnings == 0 ? "可以启动" : safetyShort, safetyFg, safetyBg, safetyBorder));
-            if (M.S.Multiplayer) pills.Children.Add(ShellPill("联机检查已开启", "#DDE7DE", "#1B2A22", "#355043"));
+            pills.Children.Add(ShellPill(L("已启用 ", "Enabled: ") + enabled + " / " + total + L(" 个模组", " mods"), "#DDE7DE", "#1B2A22", "#355043"));
+            pills.Children.Add(ShellPill(errors + warnings == 0 ? L("可以启动", "Ready") : safetyShort, safetyFg, safetyBg, safetyBorder));
+            if (M.S.Multiplayer) pills.Children.Add(ShellPill(L("联机检查已开启", "Co-op checks on"), "#DDE7DE", "#1B2A22", "#355043"));
             content.Children.Add(pills);
         }
 
@@ -1760,7 +1762,7 @@ public sealed partial class MainWindow : Window
             Brush launchForeground = ShellBrush(_shellBusy ? "#5A4A2E" : "#241808");
             var launch = new Button
             {
-                Content = ShellLaunchContent(_shellBusy ? "正在启动…" : "启动 Darkwood", launchForeground),
+                Content = ShellLaunchContent(_shellBusy ? L("正在启动…", "Launching…") : L("启动 Darkwood", "Launch Darkwood"), launchForeground),
                 Background = ShellBrush("#E8B45A"),
                 Foreground = launchForeground,
                 BorderBrush = ShellBrush("#F5D28F"),
@@ -1786,12 +1788,12 @@ public sealed partial class MainWindow : Window
             };
             launch.Click += (_, __) => StartGame();
             actions.Children.Add(launch);
-            actions.Children.Add(ShellHeroSecondaryBtn("选择要用的模组", () => ShowPage("mods")));
-            actions.Children.Add(ShellHeroSecondaryBtn("切换整合包", () => ShowPage("profiles")));
+            actions.Children.Add(ShellHeroSecondaryBtn(L("选择要用的模组", "Choose mods"), () => ShowPage("mods")));
+            actions.Children.Add(ShellHeroSecondaryBtn(L("切换整合包", "Switch playset"), () => ShowPage("profiles")));
         }
         else
         {
-            Button start = Btn("下一步：开始管理游戏", () => ShowPage("settings"), true);
+            Button start = Btn(L("下一步：开始管理游戏", "Next: start managing"), () => ShowPage("settings"), true);
             start.Height = 46;
             start.MinHeight = 46;
             start.FontSize = 14.5;
@@ -1799,12 +1801,12 @@ public sealed partial class MainWindow : Window
             start.Padding = new Thickness(20, 0, 20, 0);
             start.Margin = new Thickness(0, 4, 10, 10);
             actions.Children.Add(start);
-            actions.Children.Add(ShellHeroSecondaryBtn("查看体检结果", () => ShowPage("doctor")));
+            actions.Children.Add(ShellHeroSecondaryBtn(L("查看体检结果", "Health Check"), () => ShowPage("doctor")));
         }
         content.Children.Add(actions);
         if (!string.IsNullOrEmpty(currentError))
         {
-            var err = Txt("读取当前整合包失败：" + currentError, 12, "#F29A8F");
+            var err = Txt(L("读取当前整合包失败：", "Cannot read playset: ") + currentError, 12, "#F29A8F");
             err.Margin = new Thickness(0, 8, 0, 0);
             content.Children.Add(err);
         }
@@ -1899,11 +1901,11 @@ public sealed partial class MainWindow : Window
     private Border ShellQuickActionsCard()
     {
         var panel = new StackPanel();
-        panel.Children.Add(ShellCardHeader("添加模组", "下载的 ZIP 直接选，解压过就选文件夹。确认后会加入当前整合包。"));
+        panel.Children.Add(ShellCardHeader(L("添加模组", "Add mods"), L("下载的 ZIP 直接选，解压过就选文件夹。确认后会加入当前整合包。", "Select a ZIP or an extracted mod folder.")));
         var row = new WrapPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(ShellActionBtn("选择 ZIP 文件", () => ImportMod(true), false));
-        row.Children.Add(ShellActionBtn("选择文件夹", () => ImportMod(false), false));
-        row.Children.Add(ShellActionBtn("从 MOD 库添加", () => ShowPage("store"), false));
+        row.Children.Add(ShellActionBtn(L("选择 ZIP 文件", "Select ZIP"), () => ImportMod(true), false));
+        row.Children.Add(ShellActionBtn(L("选择文件夹", "Select folder"), () => ImportMod(false), false));
+        row.Children.Add(ShellActionBtn(L("从 MOD 库添加", "Add from library"), () => ShowPage("store"), false));
         panel.Children.Add(row);
         Border card = Card(panel);
         card.Margin = new Thickness(0, 0, 0, 16);
@@ -1938,44 +1940,44 @@ public sealed partial class MainWindow : Window
     private StackPanel ShellPlaysetSummary(bool managed, Profile? current, string currentError, int enabled, int total)
     {
         var panel = new StackPanel();
-        panel.Children.Add(ShellCardHeader("当前整合包概览", "当前正在使用的整合包"));
+        panel.Children.Add(ShellCardHeader(L("当前整合包概览", "Playset overview"), L("当前正在使用的整合包", "Currently active")));
         string title = managed
-            ? (current != null && !string.IsNullOrWhiteSpace(current.Name) ? current.Name : (string.IsNullOrWhiteSpace(M.S.Active) ? "还没有当前整合包" : M.S.Active))
-            : "还没开始管理游戏";
+            ? (current != null && !string.IsNullOrWhiteSpace(current.Name) ? current.Name : (string.IsNullOrWhiteSpace(M.S.Active) ? L("还没有当前整合包", "No active playset") : M.S.Active))
+            : L("还没开始管理游戏", "Not managed yet");
         var name = Txt(title, 20, "#F5F1E5");
         name.FontWeight = FontWeights.Bold;
         name.Margin = new Thickness(0, 0, 0, 12);
         panel.Children.Add(name);
 
-        panel.Children.Add(ShellKv("启用模组", managed && current != null ? enabled + " / " + total + "（启用 / 总数）" : "还没有整合包"));
-        panel.Children.Add(ShellKv("保存方式", managed ? (M.S.ForceCopy ? "复制方式" : "链接方式") : "开始管理后生效"));
-        panel.Children.Add(ShellKv("联机", M.S.Multiplayer ? "已开启" : "关闭（单机）"));
+        panel.Children.Add(ShellKv(L("启用模组", "Enabled mods"), managed && current != null ? enabled + " / " + total + L("（启用 / 总数）", "(enabled / total)") : L("还没有整合包", "No playsets")));
+        panel.Children.Add(ShellKv(L("保存方式", "Storage"), managed ? (M.S.ForceCopy ? L("复制方式", "Copy") : L("链接方式", "Link")) : L("开始管理后生效", "Applies after setup")));
+        panel.Children.Add(ShellKv(L("联机", "Multiplayer"), M.S.Multiplayer ? L("已开启", "On") : L("关闭（单机）", "Off (solo)")));
         string previous = M.S.Previous ?? "";
-        panel.Children.Add(ShellKv("上一整合包", string.IsNullOrWhiteSpace(previous) ? "无" : previous));
+        panel.Children.Add(ShellKv(L("上一整合包", "Previous playset"), string.IsNullOrWhiteSpace(previous) ? L("无", "None") : previous));
 
         if (!string.IsNullOrEmpty(currentError))
         {
-            TextBlock err = Txt("读取当前整合包失败：" + currentError, 12, "#F29A8F");
+            TextBlock err = Txt(L("读取当前整合包失败：", "Cannot read playset: ") + currentError, 12, "#F29A8F");
             err.Margin = new Thickness(0, 4, 0, 8);
             panel.Children.Add(err);
         }
 
         if (!managed)
         {
-            TextBlock note = Txt("还没开始管理游戏。请到“设置”确认并开始管理；第一次会先备份并保留现有模组。", 12.5, "#C9D5CB");
+            TextBlock note = Txt(L("还没开始管理游戏。请到“设置”确认并开始管理；第一次会先备份并保留现有模组。", "Open Settings to start managing Darkwood."), 12.5, "#C9D5CB");
             note.Margin = new Thickness(0, 6, 0, 10);
             panel.Children.Add(note);
             var row = new WrapPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(ShellActionBtn("前往设置并开始管理", () => ShowPage("settings"), true));
-            row.Children.Add(ShellActionBtn("查看体检结果", () => ShowPage("doctor"), false));
+            row.Children.Add(ShellActionBtn(L("前往设置并开始管理", "Open Settings"), () => ShowPage("settings"), true));
+            row.Children.Add(ShellActionBtn(L("查看体检结果", "Health Check"), () => ShowPage("doctor"), false));
             panel.Children.Add(row);
         }
         else
         {
             var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            row.Children.Add(ShellActionBtn("管理整合包", () => ShowPage("profiles"), false));
-            row.Children.Add(ShellActionBtn("打开 MOD", () => ShowPage("mods"), false));
-            row.Children.Add(ShellActionBtn("存档备份", () => ShowPage("saves"), false));
+            row.Children.Add(ShellActionBtn(L("管理整合包", "Playsets"), () => ShowPage("profiles"), false));
+            row.Children.Add(ShellActionBtn(L("打开 MOD", "Open MOD"), () => ShowPage("mods"), false));
+            row.Children.Add(ShellActionBtn(L("存档备份", "Save backups"), () => ShowPage("saves"), false));
             panel.Children.Add(row);
         }
         return panel;
@@ -1984,27 +1986,27 @@ public sealed partial class MainWindow : Window
     private StackPanel ShellSafetySummary(bool managed, int errors, int warnings, int oks, List<Finding> findings)
     {
         var panel = new StackPanel();
-        panel.Children.Add(ShellCardHeader("安全状态", "体检结果"));
+        panel.Children.Add(ShellCardHeader(L("安全状态", "Health"), L("体检结果", "Check results")));
         string statusTitle;
         string statusFg;
         if (!managed)
         {
-            statusTitle = "还没开始管理";
+            statusTitle = L("还没开始管理", "Not managed");
             statusFg = errors > 0 ? "#F29A8F" : "#F0C575";
         }
         else if (errors > 0)
         {
-            statusTitle = "需要处理";
+            statusTitle = L("需要处理", "Action needed");
             statusFg = "#F29A8F";
         }
         else if (warnings > 0)
         {
-            statusTitle = "有待留意";
+            statusTitle = L("有待留意", "Warnings");
             statusFg = "#F0C575";
         }
         else
         {
-            statusTitle = "状态良好";
+            statusTitle = L("状态良好", "Healthy");
             statusFg = "#8FD3A9";
         }
         var statusRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
@@ -2022,20 +2024,20 @@ public sealed partial class MainWindow : Window
         statusRow.Children.Add(statusText);
         panel.Children.Add(statusRow);
 
-        TextBlock stats = Txt("需处理 " + errors + " · 留意 " + warnings + " · 正常 " + oks, 12, "#97A79B");
+        TextBlock stats = Txt(L("需处理 ", "Errors: ") + errors + L(" · 留意 ", " · Warnings: ") + warnings + L(" · 正常 ", " · Passed: ") + oks, 12, "#97A79B");
         stats.Margin = new Thickness(0, 0, 0, 10);
         panel.Children.Add(stats);
 
         string lastError = M.S.LastError ?? "";
         if (!string.IsNullOrWhiteSpace(lastError))
         {
-            TextBlock last = Txt("上次启动出错：" + lastError, 12, "#F0C575");
+            TextBlock last = Txt(L("上次启动出错：", "Last launch error: ") + lastError, 12, "#F0C575");
             last.Margin = new Thickness(0, 0, 0, 8);
             panel.Children.Add(last);
         }
         if (!string.IsNullOrWhiteSpace(_shellNoticeError))
         {
-            TextBlock noticeErr = Txt("读取上次退出状态失败：" + _shellNoticeError, 12, "#F0C575");
+            TextBlock noticeErr = Txt(L("读取上次退出状态失败：", "Failed to read exit status: ") + _shellNoticeError, 12, "#F0C575");
             noticeErr.Margin = new Thickness(0, 0, 0, 8);
             panel.Children.Add(noticeErr);
         }
@@ -2048,7 +2050,7 @@ public sealed partial class MainWindow : Window
             if (level != "error" && level != "warning") continue;
             issues++;
             if (shown >= 3) continue;
-            string message = finding.Message ?? "";
+            string message = Diagnostic(finding.Message);
             TextBlock line = Txt("• " + message, 12, level == "error" ? "#F29A8F" : "#F0C575");
             line.Margin = new Thickness(0, 0, 0, 5);
             panel.Children.Add(line);
@@ -2056,21 +2058,21 @@ public sealed partial class MainWindow : Window
         }
         if (issues > shown)
         {
-            TextBlock more = Txt("还有 " + (issues - shown) + " 项，请到“安全体检”查看。", 11.5, "#97A79B");
+            TextBlock more = Txt(L("还有 ", "See Health Check for ") + (issues - shown) + L(" 项，请到“安全体检”查看。", " more."), 11.5, "#97A79B");
             more.Margin = new Thickness(0, 0, 0, 8);
             panel.Children.Add(more);
         }
         if (issues == 0)
         {
-            TextBlock clean = Txt("检查没有发现需要处理的问题。", 12.5, "#8FD3A9");
+            TextBlock clean = Txt(L("检查没有发现需要处理的问题。", "No issues found."), 12.5, "#8FD3A9");
             clean.Margin = new Thickness(0, 0, 0, 10);
             panel.Children.Add(clean);
         }
 
         var row = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-        row.Children.Add(ShellActionBtn("查看体检结果", () => ShowPage("doctor"), false));
+        row.Children.Add(ShellActionBtn(L("查看体检结果", "Health Check"), () => ShowPage("doctor"), false));
         if (errors > 0 || warnings > 0)
-            row.Children.Add(ShellActionBtn("查看日志", () => ShowPage("logs"), false));
+            row.Children.Add(ShellActionBtn(L("查看日志", "Logs"), () => ShowPage("logs"), false));
         panel.Children.Add(row);
         return panel;
     }
@@ -2080,25 +2082,25 @@ public sealed partial class MainWindow : Window
         var panel = new StackPanel();
         if (!managed)
         {
-            panel.Children.Add(ShellCardHeader("开始管理后的模组", "现有模组会先备份并保留为一个整合包"));
-            TextBlock text = Txt("开始管理时，会先备份并原样保留你现有的模组和设置，不会删除原模组；之后可在这里查看它们。", 13, "#C9D5CB");
+            panel.Children.Add(ShellCardHeader(L("开始管理后的模组", "Your mods after setup"), L("现有模组会先备份并保留为一个整合包", "Existing mods will be backed up as a playset")));
+            TextBlock text = Txt(L("开始管理时，会先备份并原样保留你现有的模组和设置，不会删除原模组；之后可在这里查看它们。", "DMM backs up your current mods and configuration before creating your first playset."), 13, "#C9D5CB");
             text.Margin = new Thickness(0, 0, 0, 12);
             panel.Children.Add(text);
             var row = new WrapPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(ShellActionBtn("前往设置并开始管理", () => ShowPage("settings"), true));
-            row.Children.Add(ShellActionBtn("查看体检结果", () => ShowPage("doctor"), false));
+            row.Children.Add(ShellActionBtn(L("前往设置并开始管理", "Open Settings"), () => ShowPage("settings"), true));
+            row.Children.Add(ShellActionBtn(L("查看体检结果", "Health Check"), () => ShowPage("doctor"), false));
             panel.Children.Add(row);
             return Card(panel);
         }
         if (!string.IsNullOrEmpty(currentError) || current == null)
         {
-            panel.Children.Add(ShellCardHeader("当前整合包内容", "读不到当前整合包"));
-            TextBlock text = Txt(string.IsNullOrEmpty(currentError) ? "已经开始管理，但没有找到当前整合包。请到“整合包”页切换或恢复一个整合包。" : "读取当前整合包失败：" + currentError, 13, "#F29A8F");
+            panel.Children.Add(ShellCardHeader(L("当前整合包内容", "Playset contents"), L("读不到当前整合包", "Cannot read playset")));
+            TextBlock text = Txt(string.IsNullOrEmpty(currentError) ? L("已经开始管理，但没有找到当前整合包。请到“整合包”页切换或恢复一个整合包。", "No active playset found. Check Settings or Logs.") : L("读取当前整合包失败：", "Cannot read playset: ") + currentError, 13, "#F29A8F");
             text.Margin = new Thickness(0, 0, 0, 12);
             panel.Children.Add(text);
             var row = new WrapPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(ShellActionBtn("管理整合包", () => ShowPage("profiles"), true));
-            row.Children.Add(ShellActionBtn("查看日志", () => ShowPage("logs"), false));
+            row.Children.Add(ShellActionBtn(L("管理整合包", "Playsets"), () => ShowPage("profiles"), true));
+            row.Children.Add(ShellActionBtn(L("查看日志", "Logs"), () => ShowPage("logs"), false));
             panel.Children.Add(row);
             return Card(panel);
         }
@@ -2117,21 +2119,21 @@ public sealed partial class MainWindow : Window
         }
         if (ordered.Count == 0)
         {
-            panel.Children.Add(ShellCardHeader("当前整合包暂无模组", "整合包“" + current.Name + "”为空"));
-            TextBlock text = Txt("点下面的按钮导入 ZIP 或文件夹，或到 MOD 页启用已有模组。启用后的模组会检查后加入当前整合包。", 13, "#C9D5CB");
+            panel.Children.Add(ShellCardHeader(L("当前整合包暂无模组", "No mods in this playset"), L("整合包“", "Playset “") + current.Name + L("”为空", "” is empty")));
+            TextBlock text = Txt(L("点下面的按钮导入 ZIP 或文件夹，或到 MOD 页启用已有模组。启用后的模组会检查后加入当前整合包。", "Import a ZIP or folder, or add mods from your library."), 13, "#C9D5CB");
             text.Margin = new Thickness(0, 0, 0, 12);
             panel.Children.Add(text);
             var row = new WrapPanel { Orientation = Orientation.Horizontal };
-            row.Children.Add(ShellActionBtn("导入 ZIP 模组", () => ImportMod(true), true));
-            row.Children.Add(ShellActionBtn("导入文件夹模组", () => ImportMod(false), false));
-            row.Children.Add(ShellActionBtn("打开 MOD", () => ShowPage("mods"), false));
+            row.Children.Add(ShellActionBtn(L("导入 ZIP 模组", "Import ZIP"), () => ImportMod(true), true));
+            row.Children.Add(ShellActionBtn(L("导入文件夹模组", "Import folder"), () => ImportMod(false), false));
+            row.Children.Add(ShellActionBtn(L("打开 MOD", "Open MOD"), () => ShowPage("mods"), false));
             panel.Children.Add(row);
             return Card(panel);
         }
 
         int enabledCount = 0;
         foreach (Mod mod in ordered) if (mod.Enabled) enabledCount++;
-        panel.Children.Add(ShellCardHeader("当前整合包内容", "启用 " + enabledCount + " 个 · 共 " + ordered.Count + " 个模组"));
+        panel.Children.Add(ShellCardHeader(L("当前整合包内容", "Playset contents"), L("启用 ", "Enabled: ") + enabledCount + L(" 个 · 共 ", " / ") + ordered.Count + L(" 个模组", " mods")));
         int rendered = 0;
         foreach (Mod mod in ordered)
         {
@@ -2143,13 +2145,13 @@ public sealed partial class MainWindow : Window
         }
         if (ordered.Count > 8)
         {
-            TextBlock more = Txt("仅显示前 8 项，共 " + ordered.Count + " 项。", 11.5, "#97A79B");
+            TextBlock more = Txt(L("仅显示前 8 项，共 ", "Showing first 8 of ") + ordered.Count + L(" 项。", " items."), 11.5, "#97A79B");
             more.Margin = new Thickness(0, 8, 0, 0);
             panel.Children.Add(more);
         }
         var actions = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-        actions.Children.Add(ShellActionBtn("打开 MOD", () => ShowPage("mods"), false));
-        actions.Children.Add(ShellActionBtn("管理整合包", () => ShowPage("profiles"), false));
+        actions.Children.Add(ShellActionBtn(L("打开 MOD", "Open MOD"), () => ShowPage("mods"), false));
+        actions.Children.Add(ShellActionBtn(L("管理整合包", "Playsets"), () => ShowPage("profiles"), false));
         panel.Children.Add(actions);
         return Card(panel);
     }
@@ -2168,7 +2170,7 @@ public sealed partial class MainWindow : Window
             Margin = new Thickness(0, 0, 8, 4),
             Child = new TextBlock
             {
-                Text = mod.Enabled ? "启用" : "禁用",
+                Text = mod.Enabled ? L("启用", "Enable") : L("禁用", "Disable"),
                 FontSize = 11,
                 Foreground = ShellBrush(mod.Enabled ? "#8FD3A9" : "#A9B7AC"),
                 FontFamily = ShellUiFont
@@ -2187,7 +2189,7 @@ public sealed partial class MainWindow : Window
         }
         if (!string.IsNullOrWhiteSpace(mod.Author))
         {
-            TextBlock author = Txt("作者 " + mod.Author, 11.5, "#97A79B");
+            TextBlock author = Txt(L("作者 ", "Author: ") + mod.Author, 11.5, "#97A79B");
             author.LineHeight = 18;
             author.Margin = new Thickness(0, 2, 8, 4);
             head.Children.Add(author);
@@ -2221,7 +2223,7 @@ public sealed partial class MainWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0)
         });
-        TextBlock title = Txt("检测到上次游戏异常退出", 16, "#F4B3A9");
+        TextBlock title = Txt(L("检测到上次游戏异常退出", "Last session ended unexpectedly"), 16, "#F4B3A9");
         title.FontWeight = FontWeights.SemiBold;
         title.VerticalAlignment = VerticalAlignment.Center;
         head.Children.Add(title);
@@ -2230,20 +2232,20 @@ public sealed partial class MainWindow : Window
         TextBlock notice = Txt(_shellCrashNotice, 12.5, "#F0D5CE");
         notice.Margin = new Thickness(0, 0, 0, 10);
         panel.Children.Add(notice);
-        TextBlock desc = Txt("你可以新建并切换到一个不含模组的空整合包来启动，或恢复上一整合包。切换时会检查配置并备份存档。", 12.5, "#D3DED3");
+        TextBlock desc = Txt(L("你可以新建并切换到一个不含模组的空整合包来启动，或恢复上一整合包。切换时会检查配置并备份存档。", "Try launching with an empty playset. Your current playset will be kept."), 12.5, "#D3DED3");
         desc.Margin = new Thickness(0, 0, 0, 12);
         panel.Children.Add(desc);
 
         var row = new WrapPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(ShellActionBtn("使用空整合包", () => ShellUseEmptyProfile(), false));
-        Button previous = ShellActionBtn("恢复上一整合包", () => ShellUsePreviousProfile(), true);
+        row.Children.Add(ShellActionBtn(L("使用空整合包", "Use empty playset"), () => ShellUseEmptyProfile(), false));
+        Button previous = ShellActionBtn(L("恢复上一整合包", "Restore previous"), () => ShellUsePreviousProfile(), true);
         if (!ShellHasPrevious())
         {
             previous.IsEnabled = false;
-            ToolTipService.SetToolTip(previous, "没有可恢复的上一整合包。");
+            ToolTipService.SetToolTip(previous, L("没有可恢复的上一整合包。", "No previous playset available."));
         }
         row.Children.Add(previous);
-        row.Children.Add(ShellActionBtn("暂不处理", () =>
+        row.Children.Add(ShellActionBtn(L("暂不处理", "Later"), () =>
         {
             _shellCrashCardDismissed = true;
             RefreshView();
@@ -2270,21 +2272,21 @@ public sealed partial class MainWindow : Window
         var page = new StackPanel { Orientation = Orientation.Vertical };
 
         var heroContent = new StackPanel();
-        heroContent.Children.Add(ShellOverline("首次设置 · 3 步开始管理"));
-        TextBlock heroTitle = Txt("选好游戏和存档文件夹，3 步开始管理模组", 27, "#F7F3E8");
+        heroContent.Children.Add(ShellOverline(L("首次设置 · 3 步开始管理", "Setup · 3 steps")));
+        TextBlock heroTitle = Txt(L("选好游戏和存档文件夹，3 步开始管理模组", "Choose game and save folders"), 27, "#F7F3E8");
         heroTitle.FontWeight = FontWeights.Bold;
         heroTitle.Margin = new Thickness(0, 0, 0, 8);
         heroContent.Children.Add(heroTitle);
-        TextBlock heroSub = Txt("先找游戏，再找存档。原来装好的模组会保留。", 13, "#D3DED3");
+        TextBlock heroSub = Txt(L("先找游戏，再找存档。原来装好的模组会保留。", "Locate Darkwood and its saves. Existing mods will be preserved."), 13, "#D3DED3");
         heroSub.MaxWidth = 580;
         heroSub.HorizontalAlignment = HorizontalAlignment.Left;
         heroSub.Margin = new Thickness(0, 0, 0, 12);
         heroContent.Children.Add(heroSub);
         var pills = new WrapPanel { Orientation = Orientation.Horizontal };
-        pills.Children.Add(ShellPill("只读检查", "#DDE7DE", "#1B2A22", "#355043"));
-        pills.Children.Add(ShellPill("不自动启动游戏", "#DDE7DE", "#1B2A22", "#355043"));
-        pills.Children.Add(ShellPill("不改动游戏和存档", "#DDE7DE", "#1B2A22", "#355043"));
-        pills.Children.Add(ShellPill("之后可在“设置”里修改", "#DDE7DE", "#1B2A22", "#355043"));
+        pills.Children.Add(ShellPill(L("只读检查", "Read-only check"), "#DDE7DE", "#1B2A22", "#355043"));
+        pills.Children.Add(ShellPill(L("不自动启动游戏", "No auto-launch"), "#DDE7DE", "#1B2A22", "#355043"));
+        pills.Children.Add(ShellPill(L("不改动游戏和存档", "Game and saves unchanged"), "#DDE7DE", "#1B2A22", "#355043"));
+        pills.Children.Add(ShellPill(L("之后可在“设置”里修改", "Editable in Settings"), "#DDE7DE", "#1B2A22", "#355043"));
         heroContent.Children.Add(pills);
         page.Children.Add(ShellHeroFrame(heroContent, 250));
 
@@ -2298,13 +2300,13 @@ public sealed partial class MainWindow : Window
         gameBox.TextChanged += (_, __) => { _shellGuideGame = gameBox.Text ?? ""; };
         var gameRow = ShellPathEditor(
             gameBox,
-            Btn("选择文件夹…", () => ShellGuidePickFolder(true), false),
-            Btn("自动查找", () => ShellGuideAutoDetect(true), false)
+            Btn(L("选择文件夹…", "Browse…"), () => ShellGuidePickFolder(true), false),
+            Btn(L("自动查找", "Auto-detect"), () => ShellGuideAutoDetect(true), false)
         );
         page.Children.Add(ShellGuideStep(
             "01",
-            "选择游戏文件夹",
-            "选择包含 Darkwood.exe 的那个文件夹（通常在 Steam 的 Darkwood 文件夹里）。不确定可以点“自动查找”。",
+            L("选择游戏文件夹", "Select game folder"),
+            L("选择包含 Darkwood.exe 的那个文件夹（通常在 Steam 的 Darkwood 文件夹里）。不确定可以点“自动查找”。", "Choose the folder containing Darkwood.exe."),
             gameRow));
 
         // 步骤 02：存档目录
@@ -2317,20 +2319,20 @@ public sealed partial class MainWindow : Window
         savesBox.TextChanged += (_, __) => { _shellGuideSaves = savesBox.Text ?? ""; };
         var savesRow = ShellPathEditor(
             savesBox,
-            Btn("选择文件夹…", () => ShellGuidePickFolder(false), false),
-            Btn("填入默认位置", () => ShellGuideAutoDetect(false), false)
+            Btn(L("选择文件夹…", "Browse…"), () => ShellGuidePickFolder(false), false),
+            Btn(L("填入默认位置", "Use default"), () => ShellGuideAutoDetect(false), false)
         );
         page.Children.Add(ShellGuideStep(
             "02",
-            "确认存档文件夹",
-            "点“填入默认位置”，确认末尾是 1_4Save，里面通常有 prof1 等文件夹。找不到时先用原版游戏创建存档。",
+            L("确认存档文件夹", "Confirm save folder"),
+            L("点“填入默认位置”，确认末尾是 1_4Save，里面通常有 prof1 等文件夹。找不到时先用原版游戏创建存档。", "Check that the path ends in 1_4Save."),
             savesRow));
 
         // 步骤 03：部署方式
         var modePanel = new StackPanel();
         var copyBox = new CheckBox
         {
-            Content = "使用复制方式（不创建链接；兼容性更好，切换稍慢）",
+            Content = L("使用复制方式（不创建链接；兼容性更好，切换稍慢）", "Copy files (no links, slower switching)"),
             IsChecked = _shellGuideCopy,
             Foreground = ShellBrush("#ECEAE3"),
             Margin = new Thickness(0, 0, 0, 10)
@@ -2347,21 +2349,21 @@ public sealed partial class MainWindow : Window
             modeDesc.Text = ShellGuideModeText(false);
         };
         modePanel.Children.Add(copyBox);
-        modePanel.Children.Add(ShellFold("高级：复制方式和链接方式有什么区别", modeDesc));
+        modePanel.Children.Add(ShellFold(L("高级：复制方式和链接方式有什么区别", "Advanced: copies vs. links"), modeDesc));
         page.Children.Add(ShellGuideStep(
             "03",
-            "保存方式（一般保持默认）",
-            "不确定就保持默认；如果之前用链接方式出过问题，再勾选复制方式。",
+            L("保存方式（一般保持默认）", "Storage mode"),
+            L("不确定就保持默认；如果之前用链接方式出过问题，再勾选复制方式。", "Keep the default unless links cause problems."),
             modePanel));
 
         // 保存动作
         var actions = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-        var saveBtn = Btn("保存并进入下一步", () => ShellGuideSave(), true);
+        var saveBtn = Btn(L("保存并进入下一步", "Save and continue"), () => ShellGuideSave(), true);
         saveBtn.MinHeight = 42;
         saveBtn.Padding = new Thickness(22, 10, 22, 10);
         saveBtn.FontSize = 14;
         saveBtn.Margin = new Thickness(0, 0, 10, 10);
-        var resetBtn = Btn("清空输入", () =>
+        var resetBtn = Btn(L("清空输入", "Clear"), () =>
         {
             _shellGuideGame = "";
             _shellGuideSaves = "";
@@ -2373,7 +2375,7 @@ public sealed partial class MainWindow : Window
         actions.Children.Add(resetBtn);
         page.Children.Add(actions);
 
-        TextBlock note = Txt("现在只保存路径。下一步在“设置”里点“开始管理”。", 12, "#97A79B");
+        TextBlock note = Txt(L("现在只保存路径。下一步在“设置”里点“开始管理”。", "This saves paths only. Start managing the game in Settings."), 12, "#97A79B");
         note.Margin = new Thickness(0, 4, 0, 0);
         page.Children.Add(note);
         return page;
@@ -2382,8 +2384,8 @@ public sealed partial class MainWindow : Window
     private static string ShellGuideModeText(bool copyMode)
     {
         return copyMode
-            ? "复制到游戏目录。切换会稍慢，适合无法使用链接的磁盘。"
-            : "推荐保留默认选项。切换整合包更快，不支持链接时会自动改用复制。";
+            ? L("复制到游戏目录。切换会稍慢，适合无法使用链接的磁盘。", "Copies files into the game folder. Slower but works without links.")
+            : L("推荐保留默认选项。切换整合包更快，不支持链接时会自动改用复制。", "Links allow faster switching. Use copies if links are unavailable.");
     }
 
     private Border ShellGuideStep(string number, string title, string description, UIElement body)
@@ -2510,13 +2512,13 @@ public sealed partial class MainWindow : Window
             if (game) _shellGuideGame = detected;
             else _shellGuideSaves = detected;
             ShellSetFeedback(game
-                ? "已找到游戏文件夹：" + detected
-                : "已填入默认存档位置：" + detected + "（请核对是否为 1_4Save 文件夹）", "success");
+                ? L("已找到游戏文件夹：", "Found game: ") + detected
+                : L("已填入默认存档位置：", "Default saves: ") + detected + L("（请核对是否为 1_4Save 文件夹）", " (verify the 1_4Save folder)"), "success");
             RefreshView();
         }
         catch (Exception ex)
         {
-            ShellSetFeedback((game ? "没能自动找到游戏文件夹：" : "没能填入默认存档位置：") + ShellErrorText(ex), "warning");
+            ShellSetFeedback((game ? L("没能自动找到游戏文件夹：", "Game not found: ") : L("没能填入默认存档位置：", "Cannot find saves: ")) + ShellErrorText(ex), "warning");
         }
     }
 
@@ -2538,11 +2540,11 @@ public sealed partial class MainWindow : Window
         string saves = (_shellGuideSaves ?? "").Trim();
         if (game.Length == 0 || saves.Length == 0)
         {
-            ShellSetFeedback("请先填写游戏文件夹与存档文件夹，再保存设置。", "warning");
+            ShellSetFeedback(L("请先填写游戏文件夹与存档文件夹，再保存设置。", "Enter both folders before saving."), "warning");
             return;
         }
-        string mode = _shellGuideCopy ? "复制方式（不创建链接）" : "链接方式（切换更快）";
-        if (!Confirm("请确认下面的设置：\n\n游戏文件夹：" + game + "\n存档文件夹：" + saves + "\n保存方式：" + mode + "\n\n这里只保存设置，不会启动游戏、不会改动游戏或存档，也还不会开始管理。保存后进入下一步；确认开始管理时，会先备份并保留你现有的模组。"))
+        string mode = _shellGuideCopy ? L("复制方式（不创建链接）", "Copy files") : L("链接方式（切换更快）", "Link files");
+        if (!Confirm(L("请确认下面的设置：\n\n游戏文件夹：", "Confirm settings:\n\nGame: ") + game + L("\n存档文件夹：", "\nSaves: ") + saves + L("\n保存方式：", "\nStorage: ") + mode + L("\n\n这里只保存设置，不会启动游戏、不会改动游戏或存档，也还不会开始管理。保存后进入下一步；确认开始管理时，会先备份并保留你现有的模组。", "\n\nOnly settings will be saved. The game will not start.")))
             return;
         _shellGuideGame = game;
         _shellGuideSaves = saves;
@@ -2551,7 +2553,7 @@ public sealed partial class MainWindow : Window
         {
             M.Configure(game, saves, _shellGuideCopy);
             ok = true;
-        }, "设置已保存。下一步：在“设置”页确认并开始管理游戏。");
+        }, L("设置已保存。下一步：在“设置”页确认并开始管理游戏。", "Saved. Start managing Darkwood in Settings."));
         if (ok) ShowPage("settings");
     }
 

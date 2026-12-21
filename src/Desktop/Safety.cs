@@ -36,8 +36,8 @@ public sealed partial class MainWindow
     private UIElement SavesPage()
     {
         var nodes = new List<UIElement>();
-        nodes.Add(Txt("存档备份", 26));
-        nodes.Add(SafetyLabel("安装模组、启动游戏、切换或恢复整合包前都会自动备份存档，也可以在这里手动备份。恢复备份前会先备份当前存档；空备份不会覆盖现有存档。", 13, "#A9AFB8"));
+        nodes.Add(Txt(L("存档备份", "Save backups"), 26));
+        nodes.Add(SafetyLabel(L("安装模组、启动游戏、切换或恢复整合包前都会自动备份存档，也可以在这里手动备份。恢复备份前会先备份当前存档；空备份不会覆盖现有存档。", "DMM backs up your saves before installing mods, launching, switching or restoring playsets."), 13, "#A9AFB8"));
         if (!string.IsNullOrWhiteSpace(_safetySavesNotice))
             nodes.Add(SafetyNoticeCard(_safetySavesNotice!, true));
 
@@ -47,7 +47,7 @@ public sealed partial class MainWindow
         string savesStatus;
         if (!configured)
         {
-            savesStatus = "还没有设置存档文件夹。请先到“设置”完成首次设置并开始管理。";
+            savesStatus = L("还没有设置存档文件夹。请先到“设置”完成首次设置并开始管理。", "Choose a save folder in Settings first.");
         }
         else
         {
@@ -55,7 +55,7 @@ public sealed partial class MainWindow
             {
                 if (!Path.IsPathFullyQualified(savesPath))
                 {
-                    savesStatus = "存档文件夹需要填写完整路径（例如 C:\\Users\\...）：" + savesPath;
+                    savesStatus = L("存档文件夹需要填写完整路径（例如 C:\\Users\\...）：", "Use an absolute path to the save folder.") + savesPath;
                 }
                 else
                 {
@@ -79,34 +79,34 @@ public sealed partial class MainWindow
                                 // 单文件大小读取失败不影响列表显示。
                             }
                         }
-                        savesStatus = "存档文件夹：" + fullSaves + "（现有 " + count.ToString(CultureInfo.InvariantCulture) +
-                            " 个文件，共 " + SafetyFormatBytes(bytes) + "）。";
+                        savesStatus = L("存档文件夹：", "Save folder: ") + fullSaves + L("（现有 ", " (") + count.ToString(CultureInfo.InvariantCulture) +
+                            L(" 个文件，共 ", " files, ") + SafetyFormatBytes(bytes) + "）。";
                     }
                     else if (File.Exists(fullSaves) || Fs.Exists(fullSaves))
                     {
-                        savesStatus = "这个存档路径被一个文件占用了，暂时不能备份或恢复：" + fullSaves;
+                        savesStatus = L("这个存档路径被一个文件占用了，暂时不能备份或恢复：", "A file occupies this path. Cannot back up.") + fullSaves;
                     }
                     else
                     {
-                        savesStatus = "存档文件夹目前不存在：" + fullSaves +
-                            "（不会擅自创建；空备份不会覆盖现有存档）。";
+                        savesStatus = L("存档文件夹目前不存在：", "Save folder not found: ") + fullSaves +
+                            L("（不会擅自创建；空备份不会覆盖现有存档）。", " (will not be created automatically. Empty backups cannot overwrite saves.)");
                     }
                 }
             }
             catch (Exception ex)
             {
-                savesStatus = SafetyErrorText("检查存档文件夹 " + savesPath, ex);
+                savesStatus = SafetyErrorText(L("检查存档文件夹 ", "Inspect save folder ") + savesPath, ex);
             }
         }
 
         var currentNodes = new List<UIElement>
         {
-            SafetyLabel("存档位置与备份存放", 16),
+            SafetyLabel(L("存档位置与备份存放", "Backup locations"), 16),
             SafetyLabel(savesStatus, 13),
-            SafetyLabel("备份保存在：" + M.L.SavesDir, 12, "#8F96A3"),
+            SafetyLabel(L("备份保存在：", "Backups: ") + M.L.SavesDir, 12, "#8F96A3"),
             Row(
-                SafetyBtn("立即备份", SafetyOnSnapshotNow, true, configured),
-                SafetyBtn("刷新", SafetyOnRefreshSaves)
+                SafetyBtn(L("立即备份", "Back up now"), SafetyOnSnapshotNow, true, configured),
+                SafetyBtn(L("刷新", "Refresh"), SafetyOnRefreshSaves)
             )
         };
         nodes.Add(Card(Stack(currentNodes.ToArray())));
@@ -120,7 +120,7 @@ public sealed partial class MainWindow
         }
         catch (Exception ex)
         {
-            listError = SafetyErrorText("读取存档备份列表", ex);
+            listError = SafetyErrorText(L("读取存档备份列表", "List backups"), ex);
         }
 
         if (listError != null)
@@ -132,27 +132,27 @@ public sealed partial class MainWindow
         if (snapshots.Count == 0)
         {
             nodes.Add(Card(Stack(
-                SafetyLabel("还没有存档备份", 15),
-                SafetyLabel("点“立即备份”做第一个备份。", 13, "#A9AFB8")
+                SafetyLabel(L("还没有存档备份", "No backups"), 15),
+                SafetyLabel(L("点“立即备份”做第一个备份。", "Select Back up now to create your first backup."), 13, "#A9AFB8")
             )));
             return Stack(nodes.ToArray());
         }
 
         var rows = new List<UIElement>();
-        rows.Add(SafetyLabel("共 " + snapshots.Count.ToString(CultureInfo.InvariantCulture) + " 个备份（新的在前）", 13, "#A9AFB8"));
+        rows.Add(SafetyLabel(L("共 ", "Total: ") + snapshots.Count.ToString(CultureInfo.InvariantCulture) + L(" 个备份（新的在前）", " backups (newest first)"), 13, "#A9AFB8"));
         foreach (Snapshot snap in snapshots)
         {
             if (snap is null) continue;
             string id = snap.Id ?? "";
-            string reason = snap.Reason ?? "";
+            string reason = Diagnostic(snap.Reason);
             string localTime = SafetyFormatLocalTime(snap.CreatedUtc);
             string utcTime = SafetyFormatUtcTime(snap.CreatedUtc);
             string sizeText = SafetyFormatBytes(snap.Bytes);
             string countText = snap.Count.ToString(CultureInfo.InvariantCulture);
             string bytesText = snap.Bytes.ToString(CultureInfo.InvariantCulture);
-            string reasonText = reason.Length > 0 ? reason : "（未记录原因）";
+            string reasonText = reason.Length > 0 ? reason : L("（未记录原因）", "(no reason recorded)");
             string capturedId = id;
-            Button restore = Btn("恢复这个备份", () => SafetyOnRestoreSave(capturedId), false);
+            Button restore = Btn(L("恢复这个备份", "Restore backup"), () => SafetyOnRestoreSave(capturedId), false);
             if (!configured)
             {
                 restore.IsEnabled = false;
@@ -161,15 +161,15 @@ public sealed partial class MainWindow
             var cardBody = new List<UIElement>
             {
                 Row(
-                    SafetyBadge(localTime + "（本地）", "ok"),
-                    SafetyLabel(countText + " 个文件", 13),
-                    SafetyLabel("大小：" + sizeText, 13),
-                    SafetyLabel("原因：" + reasonText, 13)
+                    SafetyBadge(localTime + L("（本地）", " (local)"), "ok"),
+                    SafetyLabel(countText + L(" 个文件", " files"), 13),
+                    SafetyLabel(L("大小：", "Size: ") + sizeText, 13),
+                    SafetyLabel(L("原因：", "Reason: ") + reasonText, 13)
                 ),
                 Row(restore)
             };
             Border snapCard = SafetyPanel(Stack(cardBody.ToArray()));
-            ToolTipService.SetToolTip(snapCard, "备份 ID：" + id + " · UTC 时间：" + utcTime + " · " + bytesText + " 字节");
+            ToolTipService.SetToolTip(snapCard, L("备份 ID：", "Backup ID: ") + id + L(" · UTC 时间：", " · UTC: ") + utcTime + " · " + bytesText + L(" 字节", " bytes"));
             rows.Add(snapCard);
         }
 
@@ -196,8 +196,9 @@ public sealed partial class MainWindow
     {
         Settings s = M.S;
         var nodes = new List<UIElement>();
-        nodes.Add(Txt("安全体检与设置", 26));
-        nodes.Add(SafetyLabel("在这里填写游戏和存档文件夹、开始管理游戏，也可以修复游戏组件或设置联机。会改动文件的操作都会先检查并备份，游戏运行时不能执行。", 13, "#A9AFB8"));
+        nodes.Add(Txt(L("安全体检与设置", "Settings"), 26));
+        nodes.Add(LanguagePicker());
+        nodes.Add(SafetyLabel(L("在这里填写游戏和存档文件夹、开始管理游戏，也可以修复游戏组件或设置联机。会改动文件的操作都会先检查并备份，游戏运行时不能执行。", "Set up Darkwood, repair components or configure multiplayer. Exit the game before making file changes."), 13, "#A9AFB8"));
         if (!string.IsNullOrWhiteSpace(_safetySettingsNotice))
             nodes.Add(SafetyNoticeCard(_safetySettingsNotice!, true));
 
@@ -235,8 +236,8 @@ public sealed partial class MainWindow
     private UIElement DoctorPage()
     {
         var nodes = new List<UIElement>();
-        nodes.Add(Txt("安全体检", 26));
-        nodes.Add(SafetyLabel("检查游戏环境、设置、模组文件夹和联机设置。这里只查看，不会改动任何文件；结果按“有问题 / 要留意 / 正常”显示。", 13, "#A9AFB8"));
+        nodes.Add(Txt(L("安全体检", "Health Check"), 26));
+        nodes.Add(SafetyLabel(L("检查游戏环境、设置、模组文件夹和联机设置。这里只查看，不会改动任何文件；结果按“有问题 / 要留意 / 正常”显示。", "Review the game environment, settings, mods and multiplayer configuration."), 13, "#A9AFB8"));
         if (!string.IsNullOrWhiteSpace(_safetyDoctorNotice))
             nodes.Add(SafetyNoticeCard(_safetyDoctorNotice!, true));
 
@@ -249,7 +250,7 @@ public sealed partial class MainWindow
         }
         catch (Exception ex)
         {
-            inspectError = SafetyErrorText("运行安全体检", ex);
+            inspectError = SafetyErrorText(L("运行安全体检", "Run checks"), ex);
         }
         if (inspectError != null)
             nodes.Add(SafetyNoticeCard(inspectError, true));
@@ -265,34 +266,34 @@ public sealed partial class MainWindow
 
         var summaryBadges = new List<UIElement>
         {
-            SafetyBadge("有问题 " + errors.ToString(CultureInfo.InvariantCulture), "error"),
-            SafetyBadge("要留意 " + warnings.ToString(CultureInfo.InvariantCulture), "warning"),
-            SafetyBadge("正常 " + oks.ToString(CultureInfo.InvariantCulture), "ok")
+            SafetyBadge(L("有问题 ", "Errors: ") + errors.ToString(CultureInfo.InvariantCulture), "error"),
+            SafetyBadge(L("要留意 ", "Warnings: ") + warnings.ToString(CultureInfo.InvariantCulture), "warning"),
+            SafetyBadge(L("正常 ", "Passed: ") + oks.ToString(CultureInfo.InvariantCulture), "ok")
         };
         if (others > 0)
-            summaryBadges.Add(SafetyBadge("其他 " + others.ToString(CultureInfo.InvariantCulture), "other"));
-        summaryBadges.Add(SafetyBtn("重新体检", SafetyOnRefreshDoctor));
+            summaryBadges.Add(SafetyBadge(L("其他 ", "Other: ") + others.ToString(CultureInfo.InvariantCulture), "other"));
+        summaryBadges.Add(SafetyBtn(L("重新体检", "Run again"), SafetyOnRefreshDoctor));
         var summaryNodes = new List<UIElement>
         {
-            SafetyLabel("检查结果", 16),
+            SafetyLabel(L("检查结果", "Results"), 16),
             Row(summaryBadges.ToArray()),
-            SafetyLabel("有问题＝会影响启动或切换，或文件有异常，需要先处理；要留意＝可能影响使用，建议查看；正常＝检查通过。", 12, "#8F96A3")
+            SafetyLabel(L("有问题＝会影响启动或切换，或文件有异常，需要先处理；要留意＝可能影响使用，建议查看；正常＝检查通过。", "Resolve errors first. Review warnings before launching or switching playsets."), 12, "#8F96A3")
         };
         nodes.Add(Card(Stack(summaryNodes.ToArray())));
 
         bool pluginSevere = ordered.Any(f => SafetyLevelIs(f.Level, "error") &&
             (string.Equals(f.Code ?? "", "extra-dll", StringComparison.OrdinalIgnoreCase) ||
              string.Equals(f.Code ?? "", "unknown-file", StringComparison.OrdinalIgnoreCase)));
-        nodes.Add(SafetyRiskCard("模组写入提醒", SafetyPluginWriteRiskText(ordered, M.S), pluginSevere));
+        nodes.Add(SafetyRiskCard(L("模组写入提醒", "Mod file changes"), SafetyPluginWriteRiskText(ordered, M.S), pluginSevere));
 
         bool steamSevere;
         string steamText = SafetySteamLossText(M.S, out steamSevere);
-        nodes.Add(SafetyRiskCard("Steam 校验可能移除游戏组件", steamText, steamSevere));
+        nodes.Add(SafetyRiskCard(L("Steam 校验可能移除游戏组件", "Steam verification may remove components"), steamText, steamSevere));
 
         var findingRows = new List<UIElement>();
         if (ordered.Count == 0)
         {
-            findingRows.Add(SafetyLabel("没有检查结果。", 13, "#A9AFB8"));
+            findingRows.Add(SafetyLabel(L("没有检查结果。", "No results."), 13, "#A9AFB8"));
         }
         else
         {
@@ -301,23 +302,23 @@ public sealed partial class MainWindow
                 if (item is null) continue;
                 string level = item.Level ?? "";
                 string code = item.Code ?? "";
-                string message = item.Message ?? "";
+                string message = Diagnostic(item.Message);
                 var head = new List<UIElement>
                 {
                     SafetyBadge(SafetyLevelLabel(level), level)
                 };
-                TextBlock codeBlock = SafetyLabel(code.Length > 0 ? code : "（无代码）", 12, "#8F96A3", false);
+                TextBlock codeBlock = SafetyLabel(code.Length > 0 ? code : L("（无代码）", "(no code)"), 12, "#8F96A3", false);
                 codeBlock.VerticalAlignment = VerticalAlignment.Center;
                 head.Add(codeBlock);
                 findingRows.Add(SafetyPanel(Stack(
                     Row(head.ToArray()),
-                    SafetyLabel(message.Length > 0 ? message : "（无消息）", 13)
+                    SafetyLabel(message.Length > 0 ? message : L("（无消息）", "(no message)"), 13)
                 )));
             }
         }
         var findingNodes = new List<UIElement>
         {
-            SafetyLabel("检查结果（共 " + ordered.Count.ToString(CultureInfo.InvariantCulture) + " 项，先看有问题的）", 16)
+            SafetyLabel(L("检查结果（共 ", "Results (") + ordered.Count.ToString(CultureInfo.InvariantCulture) + L(" 项，先看有问题的）", ", errors first)"), 16)
         };
         if (ordered.Count > 8)
         {
@@ -340,12 +341,12 @@ public sealed partial class MainWindow
         string logInfo;
         string logTail = SafetyReadLogTail(logPath, 12, 64 * 1024, out logInfo);
         nodes.Add(Card(Stack(
-            SafetyLabel("最近的运行日志（12 行）", 16),
+            SafetyLabel(L("最近的运行日志（12 行）", "Recent log (12 lines)"), 16),
             SafetyLabel(logInfo, 12, "#8F96A3"),
-            SafetyPanel(Stack(SafetyMono(logTail.Length > 0 ? logTail : "（无日志内容）", 12))),
+            SafetyPanel(Stack(SafetyMono(logTail.Length > 0 ? logTail : L("（无日志内容）", "(no entries)"), 12))),
             Row(
-                SafetyBtn("查看完整日志", SafetyOnOpenLogsPage, true),
-                SafetyBtn("刷新日志", SafetyOnRefreshDoctor)
+                SafetyBtn(L("查看完整日志", "Full log"), SafetyOnOpenLogsPage, true),
+                SafetyBtn(L("刷新日志", "Refresh"), SafetyOnRefreshDoctor)
             )
         )));
 
@@ -355,21 +356,21 @@ public sealed partial class MainWindow
     private UIElement LogsPage()
     {
         var nodes = new List<UIElement>();
-        nodes.Add(Txt("运行日志", 26));
-        nodes.Add(SafetyLabel("显示最近的管理器运行记录，只供查看，不会改动日志。", 13, "#A9AFB8"));
+        nodes.Add(Txt(L("运行日志", "Logs"), 26));
+        nodes.Add(SafetyLabel(L("显示最近的管理器运行记录，只供查看，不会改动日志。", "Recent activity. This view is read-only."), 13, "#A9AFB8"));
         if (!string.IsNullOrWhiteSpace(_safetyLogsNotice))
             nodes.Add(SafetyNoticeCard(_safetyLogsNotice!, true));
 
         string logPath = Path.Combine(M.L.Logs, "dmm.log");
         string logInfo;
         string logTail = SafetyReadLogTail(logPath, 200, 128 * 1024, out logInfo);
-        string shown = logTail.Length > 0 ? logTail : (logInfo.StartsWith("【", StringComparison.Ordinal) ? logInfo : "（无日志内容）");
+        string shown = logTail.Length > 0 ? logTail : (logInfo.StartsWith("【", StringComparison.Ordinal) ? logInfo : L("（无日志内容）", "(no entries)"));
         nodes.Add(Card(Stack(
-            SafetyLabel("日志文件：" + logPath, 12, "#8F96A3"),
+            SafetyLabel(L("日志文件：", "Log file: ") + logPath, 12, "#8F96A3"),
             SafetyLabel(logInfo, 12, "#A9AFB8"),
             Row(
-                SafetyBtn("刷新日志", SafetyOnRefreshLogs, true),
-                SafetyBtn("返回安全体检", SafetyOnOpenDoctorPage)
+                SafetyBtn(L("刷新日志", "Refresh"), SafetyOnRefreshLogs, true),
+                SafetyBtn(L("返回安全体检", "Health Check"), SafetyOnOpenDoctorPage)
             ),
             new ScrollViewer
             {
@@ -391,48 +392,48 @@ public sealed partial class MainWindow
     {
         string gameInput = _safetyGamePath ?? s.Game ?? "";
         string savesInput = _safetySavesPath ?? s.Saves ?? "";
-        string profileInput = _safetyProfileName ?? "默认配置";
+        string profileInput = _safetyProfileName ?? L("默认配置", "Default");
         bool forceCopy = _safetyForceCopyDraft ?? s.ForceCopy;
 
         var nodes = new List<UIElement>();
-        nodes.Add(SafetyLabel("首次设置：选择文件夹，然后开始管理", 16));
-        nodes.Add(SafetyLabel("先退出游戏。第一次点“开始管理”时，会备份并保留你已有的模组和设置。", 13, "#A9AFB8"));
+        nodes.Add(SafetyLabel(L("首次设置：选择文件夹，然后开始管理", "First setup"), 16));
+        nodes.Add(SafetyLabel(L("先退出游戏。第一次点“开始管理”时，会备份并保留你已有的模组和设置。", "Exit Darkwood first. Existing mods and settings will be backed up and kept in your first playset."), 13, "#A9AFB8"));
         nodes.Add(SafetyGap(4));
 
-        nodes.Add(SafetyLabel("1. 游戏文件夹（选包含 Darkwood.exe 的那个文件夹）", 13));
+        nodes.Add(SafetyLabel(L("1. 游戏文件夹（选包含 Darkwood.exe 的那个文件夹）", "1. Game folder containing Darkwood.exe"), 13));
         nodes.Add(SafetyInput(gameInput, v =>
         {
             _safetyGamePath = v;
             _safetyAckChecked = false;
         }));
         nodes.Add(Row(
-            SafetyBtn("选择游戏文件夹…", SafetyOnBrowseGame),
-            SafetyBtn("选择 Darkwood.exe…", SafetyOnPickGameExe),
-            SafetyBtn("自动查找", SafetyOnProbe, true),
-            SafetyBtn("刷新", SafetyOnRefreshSettings)
+            SafetyBtn(L("选择游戏文件夹…", "Browse…"), SafetyOnBrowseGame),
+            SafetyBtn(L("选择 Darkwood.exe…", "Select Darkwood.exe…"), SafetyOnPickGameExe),
+            SafetyBtn(L("自动查找", "Auto-detect"), SafetyOnProbe, true),
+            SafetyBtn(L("刷新", "Refresh"), SafetyOnRefreshSettings)
         ));
 
-        nodes.Add(SafetyLabel("2. 存档文件夹（默认在 LocalLow\\Acid Wizard Studio\\Darkwood\\1_4Save）", 13));
-        nodes.Add(SafetyLabel("选里面有 prof1 等文件夹的 1_4Save，避免把上一级的旧备份也选进来。", 12, "#A9AFB8"));
+        nodes.Add(SafetyLabel(L("2. 存档文件夹（默认在 LocalLow\\Acid Wizard Studio\\Darkwood\\1_4Save）", "2. Save folder (LocalLow)"), 13));
+        nodes.Add(SafetyLabel(L("选里面有 prof1 等文件夹的 1_4Save，避免把上一级的旧备份也选进来。", "Select 1_4Save containing prof1, not its parent folder."), 12, "#A9AFB8"));
         nodes.Add(SafetyInput(savesInput, v =>
         {
             _safetySavesPath = v;
             _safetyAckChecked = false;
         }));
-        nodes.Add(Row(SafetyBtn("选择存档文件夹…", SafetyOnBrowseSaves)));
+        nodes.Add(Row(SafetyBtn(L("选择存档文件夹…", "Browse saves…"), SafetyOnBrowseSaves)));
 
-        nodes.Add(SafetyLabel("3. 整合包名称与保存方式", 13));
+        nodes.Add(SafetyLabel(L("3. 整合包名称与保存方式", "3. Playset name and storage"), 13));
         nodes.Add(SafetyInput(profileInput, v => _safetyProfileName = v));
-        nodes.Add(SafetyCheck("使用复制方式（不创建链接；兼容性更好，切换稍慢）", forceCopy, v => _safetyForceCopyDraft = v));
+        nodes.Add(SafetyCheck(L("使用复制方式（不创建链接；兼容性更好，切换稍慢）", "Copy files (no links, slower switching)"), forceCopy, v => _safetyForceCopyDraft = v));
         nodes.Add(ShellFold(
-            "高级：复制方式和链接方式有什么区别",
-            SafetyLabel("链接方式（默认）：游戏读取的模组和设置文件夹会指向管理器里的当前整合包，切换时不用重新复制文件（磁盘一般需要支持链接）。复制方式：启动前把模组和设置文件复制到游戏文件夹，兼容性更好，适合磁盘不支持链接、跨盘或链接方式出问题时使用。", 12.5, "#A9AFB8")));
+            L("高级：复制方式和链接方式有什么区别", "Advanced: copies vs. links"),
+            SafetyLabel(L("链接方式（默认）：游戏读取的模组和设置文件夹会指向管理器里的当前整合包，切换时不用重新复制文件（磁盘一般需要支持链接）。复制方式：启动前把模组和设置文件复制到游戏文件夹，兼容性更好，适合磁盘不支持链接、跨盘或链接方式出问题时使用。", "Links point to the active playset. Copies take longer to switch but work on more drives."), 12.5, "#A9AFB8")));
 
         if (!string.IsNullOrWhiteSpace(_safetyProbeNote))
             nodes.Add(SafetyNoticeCard(_safetyProbeNote!, false));
         nodes.Add(SafetyGap(4));
 
-        nodes.Add(SafetyLabel("4. 开始前确认（只读检查，不会改动文件）", 13));
+        nodes.Add(SafetyLabel(L("4. 开始前确认（只读检查，不会改动文件）", "4. Review (read-only)"), 13));
         string bep = "";
         try
         {
@@ -445,35 +446,35 @@ public sealed partial class MainWindow
             bep = "";
         }
         string gameProbe = SafetyGameProbeText(gameInput);
-        string pluginsState = bep.Length > 0 ? SafetyDirStateText(Path.Combine(bep, "plugins")) : "请先填写完整的游戏文件夹路径。";
-        string configState = bep.Length > 0 ? SafetyDirStateText(Path.Combine(bep, "config")) : "请先填写完整的游戏文件夹路径。";
+        string pluginsState = bep.Length > 0 ? SafetyDirStateText(Path.Combine(bep, "plugins")) : L("请先填写完整的游戏文件夹路径。", "Enter the full game path.");
+        string configState = bep.Length > 0 ? SafetyDirStateText(Path.Combine(bep, "config")) : L("请先填写完整的游戏文件夹路径。", "Enter the full game path.");
         string savesProbe = SafetySavesProbeText(savesInput);
-        string savesShown = savesInput.Trim().Length > 0 ? savesInput.Trim() : "（尚未填写）";
-        string profileShown = profileInput.Trim().Length > 0 ? profileInput.Trim() : "（尚未填写）";
+        string savesShown = savesInput.Trim().Length > 0 ? savesInput.Trim() : L("（尚未填写）", "(empty)");
+        string profileShown = profileInput.Trim().Length > 0 ? profileInput.Trim() : L("（尚未填写）", "(empty)");
         nodes.Add(SafetyPanel(Stack(
-            SafetyLabel("游戏文件夹检查：" + gameProbe, 13),
-            SafetyLabel("现有模组文件：" + pluginsState, 13),
-            SafetyLabel("现有设置文件：" + configState, 13),
-            SafetyLabel("存档文件夹情况：" + savesProbe, 13),
-            SafetyLabel("将使用的存档文件夹：" + savesShown + "（请核对）", 13, "#E5C07B"),
-            SafetyLabel("保存方式：" + (forceCopy ? "复制方式（不创建链接）" : "链接方式（磁盘支持时用链接，否则自动复制）"), 13),
-            SafetyLabel("整合包名称：" + profileShown, 13)
+            SafetyLabel(L("游戏文件夹检查：", "Game check: ") + gameProbe, 13),
+            SafetyLabel(L("现有模组文件：", "Current mod files: ") + pluginsState, 13),
+            SafetyLabel(L("现有设置文件：", "Current config files: ") + configState, 13),
+            SafetyLabel(L("存档文件夹情况：", "Save status: ") + savesProbe, 13),
+            SafetyLabel(L("将使用的存档文件夹：", "Save folder: ") + savesShown + L("（请核对）", " (verify)"), 13, "#E5C07B"),
+            SafetyLabel(L("保存方式：", "Storage: ") + (forceCopy ? L("复制方式（不创建链接）", "Copy files") : L("链接方式（磁盘支持时用链接，否则自动复制）", "Links (copy if unsupported)")), 13),
+            SafetyLabel(L("整合包名称：", "Playset: ") + profileShown, 13)
         )));
 
-        nodes.Add(SafetyCheck("我已核对游戏文件夹、存档文件夹和现有模组/设置情况", _safetyAckChecked, v => _safetyAckChecked = v));
+        nodes.Add(SafetyCheck(L("我已核对游戏文件夹、存档文件夹和现有模组/设置情况", "I verified the folders and existing mods."), _safetyAckChecked, v => _safetyAckChecked = v));
         nodes.Add(Row(
-            SafetyBtn("开始管理…", SafetyOnAdopt, true),
-            SafetyBtn("只保存文件夹设置（稍后再管理）…", SafetyOnConfigureOnly)
+            SafetyBtn(L("开始管理…", "Start managing…"), SafetyOnAdopt, true),
+            SafetyBtn(L("只保存文件夹设置（稍后再管理）…", "Save paths only…"), SafetyOnConfigureOnly)
         ));
-        nodes.Add(SafetyLabel("纯净游戏会安装随附 BepInEx 5，已有完整环境会复用，并列出文件夹和现有模组情况。默认存档位置不会自动生效，需要你核对。", 12, "#8F96A3"));
+        nodes.Add(SafetyLabel(L("纯净游戏会安装随附 BepInEx 5，已有完整环境会复用，并列出文件夹和现有模组情况。默认存档位置不会自动生效，需要你核对。", "DMM installs bundled BepInEx 5 on clean installs and reuses complete setups. Verify the save path first."), 12, "#8F96A3"));
         return Card(Stack(nodes.ToArray()));
     }
 
     private UIElement SafetyStatusSection(Settings s)
     {
-        string game = string.IsNullOrWhiteSpace(s.Game) ? "（未设置）" : s.Game ?? "";
-        string saves = string.IsNullOrWhiteSpace(s.Saves) ? "（未设置）" : s.Saves ?? "";
-        string active = string.IsNullOrWhiteSpace(s.Active) ? "（无）" : s.Active ?? "";
+        string game = string.IsNullOrWhiteSpace(s.Game) ? L("（未设置）", "(not set)") : s.Game ?? "";
+        string saves = string.IsNullOrWhiteSpace(s.Saves) ? L("（未设置）", "(not set)") : s.Saves ?? "";
+        string active = string.IsNullOrWhiteSpace(s.Active) ? L("（无）", "(none)") : s.Active ?? "";
         string activePath = "";
         if (!string.IsNullOrWhiteSpace(s.Active))
         {
@@ -483,25 +484,25 @@ public sealed partial class MainWindow
             }
             catch (Exception ex)
             {
-                activePath = SafetyErrorText("查找当前整合包文件夹", ex);
+                activePath = SafetyErrorText(L("查找当前整合包文件夹", "Find playset folder"), ex);
             }
         }
-        string previous = string.IsNullOrWhiteSpace(s.Previous) ? "（无）" : s.Previous ?? "";
-        string peerLock = string.IsNullOrWhiteSpace(s.PeerLock) ? "（未设置）" : s.PeerLock ?? "";
-        string lastError = string.IsNullOrWhiteSpace(s.LastError) ? "（无）" : s.LastError ?? "";
+        string previous = string.IsNullOrWhiteSpace(s.Previous) ? L("（无）", "(none)") : s.Previous ?? "";
+        string peerLock = string.IsNullOrWhiteSpace(s.PeerLock) ? L("（未设置）", "(not set)") : s.PeerLock ?? "";
+        string lastError = string.IsNullOrWhiteSpace(s.LastError) ? L("（无）", "(none)") : s.LastError ?? "";
 
         var lines = new List<UIElement>
         {
-            SafetyLabel("当前状态", 16),
-            SafetyLabel("管理器目录：" + M.L.Root, 12, "#8F96A3"),
-            SafetyLabel("管理状态：" + (s.Managed ? "已开始管理" : "还未开始管理"), 13),
-            SafetyLabel("游戏文件夹：" + game, 13),
-            SafetyLabel("存档文件夹：" + saves, 13),
-            SafetyLabel("保存方式：" + SafetyModeLabel(s), 13),
-            SafetyLabel("当前整合包：" + active + (activePath.Length > 0 ? "  ·  位置：" + activePath : ""), 13),
-            SafetyLabel("上一整合包：" + previous, 13),
-            SafetyLabel("联机：" + (s.Multiplayer ? "已开启" : "已关闭（单机）") + "  ·  对方校验文件：" + peerLock, 13),
-            SafetyLabel("最近一次错误：" + lastError, 13, string.IsNullOrWhiteSpace(s.LastError) ? "#A9AFB8" : "#E06C75")
+            SafetyLabel(L("当前状态", "Status"), 16),
+            SafetyLabel(L("管理器目录：", "Manager folder: ") + M.L.Root, 12, "#8F96A3"),
+            SafetyLabel(L("管理状态：", "Management: ") + (s.Managed ? L("已开始管理", "Managed") : L("还未开始管理", "Not managed")), 13),
+            SafetyLabel(L("游戏文件夹：", "Game: ") + game, 13),
+            SafetyLabel(L("存档文件夹：", "Save folder: ") + saves, 13),
+            SafetyLabel(L("保存方式：", "Storage: ") + SafetyModeLabel(s), 13),
+            SafetyLabel(L("当前整合包：", "Active playset: ") + active + (activePath.Length > 0 ? L("  ·  位置：", " · Location: ") + activePath : ""), 13),
+            SafetyLabel(L("上一整合包：", "Previous: ") + previous, 13),
+            SafetyLabel(L("联机：", "Multiplayer: ") + (s.Multiplayer ? L("已开启", "On") : L("已关闭（单机）", "Off (solo)")) + L("  ·  对方校验文件：", " · Peer manifest: ") + peerLock, 13),
+            SafetyLabel(L("最近一次错误：", "Last error: ") + lastError, 13, string.IsNullOrWhiteSpace(s.LastError) ? "#A9AFB8" : "#E06C75")
         };
         return Card(Stack(lines.ToArray()));
     }
@@ -510,35 +511,35 @@ public sealed partial class MainWindow
     {
         bool forceCopy = _safetyForceCopyDraft ?? s.ForceCopy;
         return Card(Stack(
-            SafetyLabel("保存方式：复制 / 链接", 16),
-            SafetyLabel("当前方式：" + SafetyModeLabel(s) + "。", 13),
-            SafetyLabel("链接方式切换整合包更快；复制方式兼容性更好。切换方式会重新生成当前整合包的文件，并先备份存档；游戏运行时不能切换。", 13, "#A9AFB8"),
-            SafetyCheck("使用复制方式（不创建链接）", forceCopy, v => _safetyForceCopyDraft = v),
-            Row(SafetyBtn("切换保存方式…", SafetyOnApplyMode, true)),
+            SafetyLabel(L("保存方式：复制 / 链接", "Storage mode"), 16),
+            SafetyLabel(L("当前方式：", "Mode: ") + SafetyModeLabel(s) + "。", 13),
+            SafetyLabel(L("链接方式切换整合包更快；复制方式兼容性更好。切换方式会重新生成当前整合包的文件，并先备份存档；游戏运行时不能切换。", "Links switch faster. Copies work on more drives."), 13, "#A9AFB8"),
+            SafetyCheck(L("使用复制方式（不创建链接）", "Use copies (no links)"), forceCopy, v => _safetyForceCopyDraft = v),
+            Row(SafetyBtn(L("切换保存方式…", "Change mode…"), SafetyOnApplyMode, true)),
             ShellFold(
-                "高级：两种方式具体做什么",
-                SafetyLabel("链接方式：用系统目录链接把游戏里的模组和设置文件夹指向当前整合包（需要文件系统支持，一般 NTFS 可以）。复制方式：直接复制文件到游戏文件夹，适合文件系统不支持链接或你不想使用链接的情况。", 12.5, "#A9AFB8"))
+                L("高级：两种方式具体做什么", "Advanced: storage modes"),
+                SafetyLabel(L("链接方式：用系统目录链接把游戏里的模组和设置文件夹指向当前整合包（需要文件系统支持，一般 NTFS 可以）。复制方式：直接复制文件到游戏文件夹，适合文件系统不支持链接或你不想使用链接的情况。", "Links point game folders to the active playset. Copy mode stores copies in the game directory."), 12.5, "#A9AFB8"))
         ));
     }
 
     private UIElement SafetyRepairSection(Settings s)
     {
-        string active = string.IsNullOrWhiteSpace(s.Active) ? "（无）" : s.Active ?? "";
-        string game = string.IsNullOrWhiteSpace(s.Game) ? "（未设置）" : s.Game ?? "";
+        string active = string.IsNullOrWhiteSpace(s.Active) ? L("（无）", "(none)") : s.Active ?? "";
+        string game = string.IsNullOrWhiteSpace(s.Game) ? L("（未设置）", "(not set)") : s.Game ?? "";
         return Card(Stack(
-            SafetyLabel("修复模组文件夹", 16),
-            SafetyLabel("游戏文件夹：" + game + "  ·  当前整合包：" + active + "  ·  保存方式：" + SafetyModeLabel(s), 13),
-            SafetyLabel("当游戏文件夹里的模组或设置文件夹丢失、损坏，或和当前整合包对不上时，可以用它重建。只处理管理器自己创建的内容；不认识的或被改过的文件夹会被拒绝，不会覆盖或删除未知文件。修复前会先备份存档，中途失败会尝试恢复；游戏运行时不能修复。", 13, "#A9AFB8"),
-            Row(SafetyBtn("修复模组文件夹…", SafetyOnRepairLinks, true))
+            SafetyLabel(L("修复模组文件夹", "Repair mod folders"), 16),
+            SafetyLabel(L("游戏文件夹：", "Game: ") + game + L("  ·  当前整合包：", " · Active playset: ") + active + L("  ·  保存方式：", " · Storage: ") + SafetyModeLabel(s), 13),
+            SafetyLabel(L("当游戏文件夹里的模组或设置文件夹丢失、损坏，或和当前整合包对不上时，可以用它重建。只处理管理器自己创建的内容；不认识的或被改过的文件夹会被拒绝，不会覆盖或删除未知文件。修复前会先备份存档，中途失败会尝试恢复；游戏运行时不能修复。", "Repair missing or damaged mod and configuration folders. Unknown files will not be overwritten."), 13, "#A9AFB8"),
+            Row(SafetyBtn(L("修复模组文件夹…", "Repair folders…"), SafetyOnRepairLinks, true))
         ));
     }
 
     private UIElement SafetyRecoverySection()
     {
         return Card(Stack(
-            SafetyLabel("恢复中断的操作", 16),
-            SafetyLabel("如果上次开始管理、切换整合包或恢复存档中途被关机或中断，可以用它检查并恢复。无法安全恢复时会停下并说明原因，不会删除未知数据；游戏运行时不能操作。", 13, "#A9AFB8"),
-            Row(SafetyBtn("恢复中断的操作…", SafetyOnRecover))
+            SafetyLabel(L("恢复中断的操作", "Recover interrupted operations"), 16),
+            SafetyLabel(L("如果上次开始管理、切换整合包或恢复存档中途被关机或中断，可以用它检查并恢复。无法安全恢复时会停下并说明原因，不会删除未知数据；游戏运行时不能操作。", "Check for interrupted setup, playset switches or save restores."), 13, "#A9AFB8"),
+            Row(SafetyBtn(L("恢复中断的操作…", "Recover…"), SafetyOnRecover))
         ));
     }
 
@@ -548,28 +549,28 @@ public sealed partial class MainWindow
         string rootInput = _safetyTrustedRoot ?? "";
         var nodes = new List<UIElement>
         {
-            SafetyLabel("BepInEx 5 · 共享组件", 16),
-            Row(SafetyBtn("用随附版本修复…", () =>
+            SafetyLabel(L("BepInEx 5 · 共享组件", "BepInEx 5 · Shared components"), 16),
+            Row(SafetyBtn(L("用随附版本修复…", "Repair from bundle…"), () =>
             {
-                if (Confirm("备份后恢复 BepInEx 5.4.23.5 的 core 和启动文件？保留插件和配置。"))
-                    Run(() => M.EnsureRuntime(true), "组件修复完成");
+                if (Confirm(L("备份后恢复 BepInEx 5.4.23.5 的 core 和启动文件？保留插件和配置。", "Back up and restore BepInEx 5.4.23.5 core and startup files? Plugins and settings will be kept.")))
+                    Run(() => M.EnsureRuntime(true), L("组件修复完成", "Components repaired"));
             }, false, configured),
-            SafetyBtn("导入共享补丁或翻译 ZIP…", InstallSharedPackage, false, s.Managed)),
-            SafetyLabel("Steam 的“验证游戏文件完整性”或游戏更新可能移除或覆盖 winhttp.dll、doorstop_config.ini 和 BepInEx/core，导致模组不生效。体检发现缺失时，可用随附版本修复，也可自行选择可信的 BepInEx 5 文件夹（里面必须包含这三项）。修复只会替换这三项：会先备份存档，并把旧组件备份到管理器里，不会动你的模组和设置文件夹；游戏运行时不能修复。", 13, "#A9AFB8"),
-            SafetyLabel("可信的 BepInEx 文件夹（请确认来源可信）：", 13),
+            SafetyBtn(L("导入共享补丁或翻译 ZIP…", "Import shared patch or language ZIP…"), InstallSharedPackage, false, s.Managed)),
+            SafetyLabel(L("Steam 的“验证游戏文件完整性”或游戏更新可能移除或覆盖 winhttp.dll、doorstop_config.ini 和 BepInEx/core，导致模组不生效。体检发现缺失时，可用随附版本修复，也可自行选择可信的 BepInEx 5 文件夹（里面必须包含这三项）。修复只会替换这三项：会先备份存档，并把旧组件备份到管理器里，不会动你的模组和设置文件夹；游戏运行时不能修复。", "Steam verification or game updates can remove loader files. Use a trusted BepInEx source."), 13, "#A9AFB8"),
+            SafetyLabel(L("可信的 BepInEx 文件夹（请确认来源可信）：", "Trusted BepInEx folder"), 13),
             SafetyInput(rootInput, v =>
             {
                 _safetyTrustedRoot = v;
                 _safetyBaselineProbe = null;
             }),
             Row(
-                SafetyBtn("选择可信的 BepInEx 文件夹…", SafetyOnBrowseTrusted),
-                SafetyBtn("检查这个文件夹", SafetyOnProbeTrusted),
-                SafetyBtn("修复游戏组件…", SafetyOnRepairBaseline, false, configured)
+                SafetyBtn(L("选择可信的 BepInEx 文件夹…", "Browse…"), SafetyOnBrowseTrusted),
+                SafetyBtn(L("检查这个文件夹", "Check folder"), SafetyOnProbeTrusted),
+                SafetyBtn(L("修复游戏组件…", "Repair loader…"), SafetyOnRepairBaseline, false, configured)
             )
         };
         if (!configured)
-            nodes.Add(SafetyLabel("请先保存游戏文件夹和存档文件夹设置，之后才能修复游戏组件。", 12, "#E5C07B"));
+            nodes.Add(SafetyLabel(L("请先保存游戏文件夹和存档文件夹设置，之后才能修复游戏组件。", "Save the game and save paths first."), 12, "#E5C07B"));
         if (!string.IsNullOrWhiteSpace(_safetyBaselineProbe))
             nodes.Add(SafetyNoticeCard(_safetyBaselineProbe!, false));
         return Card(Stack(nodes.ToArray()));
@@ -580,22 +581,22 @@ public sealed partial class MainWindow
         if (!s.Managed)
         {
             return Card(Stack(
-                SafetyLabel("联机设置", 16),
-                SafetyLabel("完成首次管理、有了当前整合包和校验文件后，才能开启联机。", 13, "#A9AFB8")
+                SafetyLabel(L("联机设置", "Multiplayer"), 16),
+                SafetyLabel(L("完成首次管理、有了当前整合包和校验文件后，才能开启联机。", "Complete setup and select a playset before configuring multiplayer."), 13, "#A9AFB8")
             ));
         }
         bool multiplayer = _safetyMultiplayerDraft ?? s.Multiplayer;
         string peerInput = _safetyPeerLock ?? s.PeerLock ?? "";
-        string currentPeer = string.IsNullOrWhiteSpace(s.PeerLock) ? "（未设置）" : s.PeerLock ?? "";
+        string currentPeer = string.IsNullOrWhiteSpace(s.PeerLock) ? L("（未设置）", "(not set)") : s.PeerLock ?? "";
         return Card(Stack(
-            SafetyLabel("联机设置", 16),
-            SafetyLabel("当前状态：" + (s.Multiplayer ? "已开启" : "已关闭（单机）") + "  ·  对方校验文件：" + currentPeer, 13),
-            SafetyLabel("开启联机时，需要选择对方电脑上的校验文件（lock 文件），而且内容必须和当前整合包的一致，否则不能开启；启动前还会再核对一次。关闭联机时路径可以留空。", 13, "#A9AFB8"),
-            SafetyCheck("开启联机（需要和对方的校验文件一致）", multiplayer, v => _safetyMultiplayerDraft = v),
+            SafetyLabel(L("联机设置", "Multiplayer"), 16),
+            SafetyLabel(L("当前状态：", "Status: ") + (s.Multiplayer ? L("已开启", "On") : L("已关闭（单机）", "Off (solo)")) + L("  ·  对方校验文件：", " · Peer manifest: ") + currentPeer, 13),
+            SafetyLabel(L("开启联机时，需要选择对方电脑上的校验文件（lock 文件），而且内容必须和当前整合包的一致，否则不能开启；启动前还会再核对一次。关闭联机时路径可以留空。", "Select your teammate’s manifest to compare mod setups."), 13, "#A9AFB8"),
+            SafetyCheck(L("开启联机（需要和对方的校验文件一致）", "Enable multiplayer (matching manifests required)"), multiplayer, v => _safetyMultiplayerDraft = v),
             SafetyInput(peerInput, v => _safetyPeerLock = v),
             Row(
-                SafetyBtn("选择对方的校验文件…", SafetyOnPickPeer),
-                SafetyBtn("保存联机设置…", SafetyOnApplyNetwork, true)
+                SafetyBtn(L("选择对方的校验文件…", "Select peer manifest…"), SafetyOnPickPeer),
+                SafetyBtn(L("保存联机设置…", "Save multiplayer settings…"), SafetyOnApplyNetwork, true)
             )
         ));
     }
@@ -607,25 +608,25 @@ public sealed partial class MainWindow
     private void SafetyRefreshSettingsPage()
     {
         try { RefreshView(); }
-        catch (Exception ex) { _safetySettingsNotice = ((_safetySettingsNotice ?? "") + "\n" + SafetyErrorText("刷新设置页", ex)).Trim(); }
+        catch (Exception ex) { _safetySettingsNotice = ((_safetySettingsNotice ?? "") + "\n" + SafetyErrorText(L("刷新设置页", "Refresh settings"), ex)).Trim(); }
     }
 
     private void SafetyRefreshSavesPage()
     {
         try { RefreshView(); }
-        catch (Exception ex) { _safetySavesNotice = ((_safetySavesNotice ?? "") + "\n" + SafetyErrorText("刷新存档页", ex)).Trim(); }
+        catch (Exception ex) { _safetySavesNotice = ((_safetySavesNotice ?? "") + "\n" + SafetyErrorText(L("刷新存档页", "Refresh saves"), ex)).Trim(); }
     }
 
     private void SafetyRefreshDoctorPage()
     {
         try { RefreshView(); }
-        catch (Exception ex) { _safetyDoctorNotice = ((_safetyDoctorNotice ?? "") + "\n" + SafetyErrorText("刷新安全体检页", ex)).Trim(); }
+        catch (Exception ex) { _safetyDoctorNotice = ((_safetyDoctorNotice ?? "") + "\n" + SafetyErrorText(L("刷新安全体检页", "Refresh health check"), ex)).Trim(); }
     }
 
     private void SafetyRefreshLogsPage()
     {
         try { RefreshView(); }
-        catch (Exception ex) { _safetyLogsNotice = ((_safetyLogsNotice ?? "") + "\n" + SafetyErrorText("刷新日志页", ex)).Trim(); }
+        catch (Exception ex) { _safetyLogsNotice = ((_safetyLogsNotice ?? "") + "\n" + SafetyErrorText(L("刷新日志页", "Refresh logs"), ex)).Trim(); }
     }
 
     private void SafetyOnRefreshSettings()
@@ -658,7 +659,7 @@ public sealed partial class MainWindow
         try { ShowPage("logs"); }
         catch (Exception ex)
         {
-            _safetyDoctorNotice = SafetyErrorText("打开日志页", ex);
+            _safetyDoctorNotice = SafetyErrorText(L("打开日志页", "Open logs"), ex);
             SafetyRefreshDoctorPage();
         }
     }
@@ -669,7 +670,7 @@ public sealed partial class MainWindow
         try { ShowPage("doctor"); }
         catch (Exception ex)
         {
-            _safetyLogsNotice = SafetyErrorText("打开安全体检页", ex);
+            _safetyLogsNotice = SafetyErrorText(L("打开安全体检页", "Open health check"), ex);
             SafetyRefreshLogsPage();
         }
     }
@@ -684,21 +685,21 @@ public sealed partial class MainWindow
             {
                 string detectedGame = Doctor.DetectGame();
                 _safetyGamePath = detectedGame;
-                notes.Add("已找到游戏文件夹：" + detectedGame);
+                notes.Add(L("已找到游戏文件夹：", "Game found: ") + detectedGame);
             }
             catch (Exception ex)
             {
-                notes.Add(SafetyErrorText("自动查找游戏文件夹", ex));
+                notes.Add(SafetyErrorText(L("自动查找游戏文件夹", "Detect game folder"), ex));
             }
             try
             {
                 string defaultSaves = ShellResolveDefaultSaves();
                 _safetySavesPath = defaultSaves;
-                notes.Add("已填入默认存档位置：" + defaultSaves + "（请核对是否为 1_4Save 文件夹；不会自动生效，目录不存在也不会擅自创建）");
+                notes.Add(L("已填入默认存档位置：", "Default saves: ") + defaultSaves + L("（请核对是否为 1_4Save 文件夹；不会自动生效，目录不存在也不会擅自创建）", " (verify the 1_4Save folder)"));
             }
             catch (Exception ex)
             {
-                notes.Add(SafetyErrorText("填入默认存档位置", ex));
+                notes.Add(SafetyErrorText(L("填入默认存档位置", "Use default save path"), ex));
             }
             _safetyAckChecked = false;
             _safetyProbeNote = string.Join("\n", notes.ToArray());
@@ -706,7 +707,7 @@ public sealed partial class MainWindow
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("自动查找文件夹", ex);
+            _safetySettingsNotice = SafetyErrorText(L("自动查找文件夹", "Auto-detect folders"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -721,13 +722,13 @@ public sealed partial class MainWindow
             {
                 _safetyGamePath = picked;
                 _safetyAckChecked = false;
-                _safetyProbeNote = "已选择游戏文件夹：" + picked;
+                _safetyProbeNote = L("已选择游戏文件夹：", "Game selected: ") + picked;
                 SafetyRefreshSettingsPage();
             }
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("选择游戏文件夹", ex);
+            _safetySettingsNotice = SafetyErrorText(L("选择游戏文件夹", "Select game folder"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -737,26 +738,26 @@ public sealed partial class MainWindow
         _safetySettingsNotice = null;
         try
         {
-            string? file = Pick("Darkwood 程序 (Darkwood.exe)|Darkwood.exe|可执行文件 (*.exe)|*.exe");
+            string? file = Pick(L("Darkwood 程序 (Darkwood.exe)|Darkwood.exe|可执行文件 (*.exe)|*.exe", "Darkwood (Darkwood.exe)|Darkwood.exe|Executables (*.exe)|*.exe"));
             if (!string.IsNullOrWhiteSpace(file))
             {
                 string? dir = null;
                 try { dir = Path.GetDirectoryName(file); }
                 catch (Exception ex)
                 {
-                    throw new InvalidOperationException("无法从所选的 Darkwood.exe 取得所在文件夹：" + file + "（" + ex.GetType().Name + "：" + ex.Message + "）", ex);
+                    throw new InvalidOperationException(L("无法从所选的 Darkwood.exe 取得所在文件夹：", "Cannot locate game folder from executable.") + file + "（" + ex.GetType().Name + "：" + ex.Message + "）", ex);
                 }
                 if (string.IsNullOrWhiteSpace(dir))
-                    throw new InvalidOperationException("所选文件路径无效，无法取得所在文件夹：" + file);
+                    throw new InvalidOperationException(L("所选文件路径无效，无法取得所在文件夹：", "Invalid file path: ") + file);
                 _safetyGamePath = dir;
                 _safetyAckChecked = false;
-                _safetyProbeNote = "已根据 Darkwood.exe 设置游戏文件夹：" + dir;
+                _safetyProbeNote = L("已根据 Darkwood.exe 设置游戏文件夹：", "Game folder set: ") + dir;
                 SafetyRefreshSettingsPage();
             }
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("选择 Darkwood.exe", ex);
+            _safetySettingsNotice = SafetyErrorText(L("选择 Darkwood.exe", "Select Darkwood.exe"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -771,13 +772,13 @@ public sealed partial class MainWindow
             {
                 _safetySavesPath = picked;
                 _safetyAckChecked = false;
-                _safetyProbeNote = "已选择存档文件夹：" + picked + "（请确认选的是 1_4Save 这个专用文件夹，不是上一级或旧备份文件夹）";
+                _safetyProbeNote = L("已选择存档文件夹：", "Saves selected: ") + picked + L("（请确认选的是 1_4Save 这个专用文件夹，不是上一级或旧备份文件夹）", " (verify 1_4Save, not a parent folder or backup)");
                 SafetyRefreshSettingsPage();
             }
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("选择存档文件夹", ex);
+            _safetySettingsNotice = SafetyErrorText(L("选择存档文件夹", "Select save folder"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -797,7 +798,7 @@ public sealed partial class MainWindow
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("选择可信的 BepInEx 文件夹", ex);
+            _safetySettingsNotice = SafetyErrorText(L("选择可信的 BepInEx 文件夹", "Select trusted BepInEx folder"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -813,7 +814,7 @@ public sealed partial class MainWindow
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("检查可信的 BepInEx 文件夹", ex);
+            _safetySettingsNotice = SafetyErrorText(L("检查可信的 BepInEx 文件夹", "Check trusted folder"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -825,9 +826,9 @@ public sealed partial class MainWindow
         Run(() =>
         {
             var hash = Fs.Hash(zip);
-            if (!Confirm("安装共享组件？仅选择可信压缩包。启动补丁可执行代码，会随每个整合包加载。翻译和补丁不会随整合包切换而卸载。已有不同文件不会覆盖。\n" + zip)) return;
+            if (!Confirm(L("安装共享组件？仅选择可信压缩包。启动补丁可执行代码，会随每个整合包加载。翻译和补丁不会随整合包切换而卸载。已有不同文件不会覆盖。\n", "Install shared components? Only use trusted archives. Startup patches can run code in every playset. Patches and translations persist across switches. Different existing files will not be overwritten.\n") + zip)) return;
             M.InstallShared(zip, hash);
-        }, "共享文件检查完成，请查看日志");
+        }, L("共享文件检查完成，请查看日志", "Shared files checked. See logs."));
     }
 
     private void SafetyOnAdopt()
@@ -837,31 +838,31 @@ public sealed partial class MainWindow
         {
             if (!_safetyAckChecked)
             {
-                _safetySettingsNotice = "还不能开始管理：请先勾选“我已核对游戏文件夹、存档文件夹和现有模组/设置情况”。";
+                _safetySettingsNotice = L("还不能开始管理：请先勾选“我已核对游戏文件夹、存档文件夹和现有模组/设置情况”。", "Confirm the folder review first.");
                 SafetyRefreshSettingsPage();
                 return;
             }
             string game = (_safetyGamePath ?? M.S.Game ?? "").Trim();
             string saves = (_safetySavesPath ?? M.S.Saves ?? "").Trim();
-            string profile = (_safetyProfileName ?? "默认配置").Trim();
+            string profile = (_safetyProfileName ?? L("默认配置", "Default")).Trim();
             bool forceCopy = _safetyForceCopyDraft ?? M.S.ForceCopy;
             if (M.S.Managed)
-                throw new InvalidOperationException("已经在管理游戏中，不能重复开始管理。");
+                throw new InvalidOperationException(L("已经在管理游戏中，不能重复开始管理。", "Already managed."));
             if (game.Length == 0)
-                throw new InvalidOperationException("还不能开始管理：请先填写或选择包含 Darkwood.exe 的游戏文件夹。");
+                throw new InvalidOperationException(L("还不能开始管理：请先填写或选择包含 Darkwood.exe 的游戏文件夹。", "Select the folder containing Darkwood.exe."));
             if (saves.Length == 0)
-                throw new InvalidOperationException("还不能开始管理：请先填写或选择存档文件夹；默认位置也需要你核对。");
+                throw new InvalidOperationException(L("还不能开始管理：请先填写或选择存档文件夹；默认位置也需要你核对。", "Select a save folder."));
             if (profile.Length == 0)
-                throw new InvalidOperationException("还不能开始管理：整合包名称不能为空。");
+                throw new InvalidOperationException(L("还不能开始管理：整合包名称不能为空。", "Enter a playset name."));
             if (!Path.IsPathFullyQualified(game))
-                throw new InvalidOperationException("还不能开始管理：游戏文件夹需要填写完整路径：" + game);
+                throw new InvalidOperationException(L("还不能开始管理：游戏文件夹需要填写完整路径：", "Use an absolute game path: ") + game);
             if (!Path.IsPathFullyQualified(saves))
-                throw new InvalidOperationException("还不能开始管理：存档文件夹需要填写完整路径：" + saves);
+                throw new InvalidOperationException(L("还不能开始管理：存档文件夹需要填写完整路径：", "Use an absolute save path: ") + saves);
             if (!Directory.Exists(game))
-                throw new InvalidOperationException("还不能开始管理：游戏文件夹不存在：" + game);
+                throw new InvalidOperationException(L("还不能开始管理：游戏文件夹不存在：", "Game folder missing: ") + game);
             string exe = Path.Combine(game, "Darkwood.exe");
             if (!File.Exists(exe))
-                throw new InvalidOperationException("还不能开始管理：这个游戏文件夹里没有 Darkwood.exe，请选择包含 Darkwood.exe 的那个文件夹：" + exe);
+                throw new InvalidOperationException(L("还不能开始管理：这个游戏文件夹里没有 Darkwood.exe，请选择包含 Darkwood.exe 的那个文件夹：", "Darkwood.exe missing: ") + exe);
             string bep = Path.Combine(game, "BepInEx");
             string loader = Manager.LoaderPlan(game);
             Fs.Name(profile);
@@ -869,17 +870,17 @@ public sealed partial class MainWindow
             string pluginsState = SafetyDirStateText(Path.Combine(bep, "plugins"));
             string configState = SafetyDirStateText(Path.Combine(bep, "config"));
             string savesState = SafetySavesProbeText(saves);
-            string confirmText = "开始管理 Darkwood？\n\n" + loader + "\n" +
-                "游戏文件夹：" + game + "\n" +
-                "游戏文件夹检查：" + SafetyGameProbeText(game) + "\n" +
-                "现有模组文件：" + pluginsState + "\n" +
-                "现有设置文件：" + configState + "\n" +
-                "存档文件夹（请核对）：" + saves + "\n" +
-                "存档文件夹情况：" + savesState + "\n" +
-                "保存方式：" + (forceCopy ? "复制方式（不创建链接）" : "链接方式（磁盘支持时用链接，否则自动复制）") + "\n" +
-                "整合包名称：" + profile + "\n\n" +
-                "会先备份并原样保留你现有的模组和设置，不会删除原模组；随后开始管理。请先完全退出 Darkwood。\n\n" +
-                "确认现在开始管理吗？";
+            string confirmText = L("开始管理 Darkwood？\n\n", "Start managing Darkwood?\n\n") + loader + "\n" +
+                L("游戏文件夹：", "Game: ") + game + "\n" +
+                L("游戏文件夹检查：", "Game check: ") + SafetyGameProbeText(game) + "\n" +
+                L("现有模组文件：", "Current mod files: ") + pluginsState + "\n" +
+                L("现有设置文件：", "Current config files: ") + configState + "\n" +
+                L("存档文件夹（请核对）：", "Verify save folder: ") + saves + "\n" +
+                L("存档文件夹情况：", "Save status: ") + savesState + "\n" +
+                L("保存方式：", "Storage: ") + (forceCopy ? L("复制方式（不创建链接）", "Copy files") : L("链接方式（磁盘支持时用链接，否则自动复制）", "Links (copy if unsupported)")) + "\n" +
+                L("整合包名称：", "Playset: ") + profile + "\n\n" +
+                L("会先备份并原样保留你现有的模组和设置，不会删除原模组；随后开始管理。请先完全退出 Darkwood。\n\n", "DMM backs up and keeps existing mods and settings. Exit Darkwood first.\n\n") +
+                L("确认现在开始管理吗？", "Start now?");
             if (!Confirm(confirmText)) return;
 
             Run(() =>
@@ -893,11 +894,11 @@ public sealed partial class MainWindow
                 _safetyForceCopyDraft = null;
                 _safetyAckChecked = false;
                 _safetyProbeNote = null;
-            }, "已开始管理游戏，现有模组已备份并保留");
+            }, L("已开始管理游戏，现有模组已备份并保留", "Management started. Existing mods backed up."));
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("开始管理", ex);
+            _safetySettingsNotice = SafetyErrorText(L("开始管理", "Start managing"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -908,37 +909,37 @@ public sealed partial class MainWindow
         try
         {
             if (M.S.Managed)
-                throw new InvalidOperationException("已经在管理游戏，不需要只保存文件夹设置。");
+                throw new InvalidOperationException(L("已经在管理游戏，不需要只保存文件夹设置。", "Already managed."));
             string game = (_safetyGamePath ?? M.S.Game ?? "").Trim();
             string saves = (_safetySavesPath ?? M.S.Saves ?? "").Trim();
             bool forceCopy = _safetyForceCopyDraft ?? M.S.ForceCopy;
             if (game.Length == 0)
-                throw new InvalidOperationException("保存失败：请先填写或选择包含 Darkwood.exe 的游戏文件夹。");
+                throw new InvalidOperationException(L("保存失败：请先填写或选择包含 Darkwood.exe 的游戏文件夹。", "Select the folder containing Darkwood.exe."));
             if (saves.Length == 0)
-                throw new InvalidOperationException("保存失败：请先填写或选择存档文件夹；默认位置也需要你核对。");
+                throw new InvalidOperationException(L("保存失败：请先填写或选择存档文件夹；默认位置也需要你核对。", "Choose the save folder."));
             if (!Path.IsPathFullyQualified(game))
-                throw new InvalidOperationException("保存失败：游戏文件夹需要填写完整路径：" + game);
+                throw new InvalidOperationException(L("保存失败：游戏文件夹需要填写完整路径：", "Use an absolute game path: ") + game);
             if (!Path.IsPathFullyQualified(saves))
-                throw new InvalidOperationException("保存失败：存档文件夹需要填写完整路径：" + saves);
+                throw new InvalidOperationException(L("保存失败：存档文件夹需要填写完整路径：", "Use an absolute save path: ") + saves);
             if (!Directory.Exists(game))
-                throw new InvalidOperationException("保存失败：游戏文件夹不存在：" + game);
+                throw new InvalidOperationException(L("保存失败：游戏文件夹不存在：", "Game folder missing: ") + game);
             string exe = Path.Combine(game, "Darkwood.exe");
             if (!File.Exists(exe))
-                throw new InvalidOperationException("保存失败：这个游戏文件夹里没有 Darkwood.exe，请选择包含 Darkwood.exe 的那个文件夹：" + exe);
+                throw new InvalidOperationException(L("保存失败：这个游戏文件夹里没有 Darkwood.exe，请选择包含 Darkwood.exe 的那个文件夹：", "Darkwood.exe missing: ") + exe);
 
-            string confirmText = "只保存文件夹设置（稍后再开始管理）？\n\n" +
-                "游戏文件夹：" + game + "\n" +
-                "游戏文件夹检查：" + SafetyGameProbeText(game) + "\n" +
-                "存档文件夹（请核对）：" + saves + "\n" +
-                "存档文件夹情况：" + SafetySavesProbeText(saves) + "\n" +
-                "保存方式：" + (forceCopy ? "复制方式（不创建链接）" : "链接方式（磁盘支持时用链接，否则自动复制）") + "\n\n" +
-                "这步只保存设置，不会开始管理、不会改动游戏或存档；之后可以先修复游戏组件，再回来开始管理。\n\n确认保存吗？";
+            string confirmText = L("只保存文件夹设置（稍后再开始管理）？\n\n", "Save paths only?\n\n") +
+                L("游戏文件夹：", "Game: ") + game + "\n" +
+                L("游戏文件夹检查：", "Game check: ") + SafetyGameProbeText(game) + "\n" +
+                L("存档文件夹（请核对）：", "Verify save folder: ") + saves + "\n" +
+                L("存档文件夹情况：", "Save status: ") + SafetySavesProbeText(saves) + "\n" +
+                L("保存方式：", "Storage: ") + (forceCopy ? L("复制方式（不创建链接）", "Copy files") : L("链接方式（磁盘支持时用链接，否则自动复制）", "Links (copy if unsupported)")) + "\n\n" +
+                L("这步只保存设置，不会开始管理、不会改动游戏或存档；之后可以先修复游戏组件，再回来开始管理。\n\n确认保存吗？", "This saves settings without managing or changing game files.");
             if (!Confirm(confirmText)) return;
-            Run(() => M.Configure(game, saves, forceCopy), "文件夹设置已保存（还没开始管理）");
+            Run(() => M.Configure(game, saves, forceCopy), L("文件夹设置已保存（还没开始管理）", "Folders saved. Management has not started."));
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("只保存文件夹设置", ex);
+            _safetySettingsNotice = SafetyErrorText(L("只保存文件夹设置", "Save paths only"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -949,20 +950,20 @@ public sealed partial class MainWindow
         try
         {
             if (!M.S.Managed)
-                throw new InvalidOperationException("还不能切换保存方式：游戏还没开始管理，请在“开始管理”时选择。");
+                throw new InvalidOperationException(L("还不能切换保存方式：游戏还没开始管理，请在“开始管理”时选择。", "Start managing the game first."));
             bool forceCopy = _safetyForceCopyDraft ?? M.S.ForceCopy;
             if (forceCopy == M.S.ForceCopy)
             {
-                _safetySettingsNotice = "保存方式没有变化：当前已经是" + (forceCopy ? "复制方式" : "链接方式") + "，没有执行切换。";
+                _safetySettingsNotice = L("保存方式没有变化：当前已经是", "Already using ") + (forceCopy ? L("复制方式", "Copy") : L("链接方式", "Link")) + L("，没有执行切换。", ". No change.");
                 SafetyRefreshSettingsPage();
                 return;
             }
-            string confirmText = "切换保存方式？\n\n" +
-                "从" + (M.S.ForceCopy ? "复制方式" : "链接方式") + "改为" + (forceCopy ? "复制方式" : "链接方式") + "\n" +
-                "游戏文件夹：" + (M.S.Game ?? "") + "\n" +
-                "存档文件夹：" + (M.S.Saves ?? "") + "\n" +
-                "当前整合包：" + (M.S.Active ?? "") + "\n\n" +
-                "会重新生成当前整合包的链接或副本，并先备份存档；游戏运行时不能切换，中途失败会尝试恢复到操作前。\n\n确认切换吗？";
+            string confirmText = L("切换保存方式？\n\n", "Change storage mode?\n\n") +
+                L("从", "From ") + (M.S.ForceCopy ? L("复制方式", "Copy") : L("链接方式", "Link")) + L("改为", " to ") + (forceCopy ? L("复制方式", "Copy") : L("链接方式", "Link")) + "\n" +
+                L("游戏文件夹：", "Game: ") + (M.S.Game ?? "") + "\n" +
+                L("存档文件夹：", "Save folder: ") + (M.S.Saves ?? "") + "\n" +
+                L("当前整合包：", "Active playset: ") + (M.S.Active ?? "") + "\n\n" +
+                L("会重新生成当前整合包的链接或副本，并先备份存档；游戏运行时不能切换，中途失败会尝试恢复到操作前。\n\n确认切换吗？", "DMM will back up saves and rebuild links or copies. Exit the game first. Continue?");
             if (!Confirm(confirmText)) return;
             string game = M.S.Game ?? "";
             string saves = M.S.Saves ?? "";
@@ -970,11 +971,11 @@ public sealed partial class MainWindow
             {
                 M.Configure(game, saves, forceCopy);
                 _safetyForceCopyDraft = null;
-            }, "保存方式已切换");
+            }, L("保存方式已切换", "Storage mode changed"));
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("切换保存方式", ex);
+            _safetySettingsNotice = SafetyErrorText(L("切换保存方式", "Change storage mode"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -985,18 +986,18 @@ public sealed partial class MainWindow
         try
         {
             if (!M.S.Managed)
-                throw new InvalidOperationException("还不能修复：游戏还没开始管理。");
-            string confirmText = "修复游戏里的模组文件夹？\n\n" +
-                "游戏文件夹：" + (M.S.Game ?? "") + "\n" +
-                "当前整合包：" + (M.S.Active ?? "") + "\n" +
-                "保存方式：" + SafetyModeLabel(M.S) + "\n\n" +
-                "只重建缺失的、由管理器创建的模组和设置文件夹，或把内容与当前整合包完全一致的文件夹转为链接；不认识的或被改过的文件夹会被拒绝，不会覆盖未知内容。修复前会先备份存档，中途失败会尝试恢复；游戏运行时不能修复。\n\n确认修复吗？";
+                throw new InvalidOperationException(L("还不能修复：游戏还没开始管理。", "Start managing the game first."));
+            string confirmText = L("修复游戏里的模组文件夹？\n\n", "Repair mod folders?\n\n") +
+                L("游戏文件夹：", "Game: ") + (M.S.Game ?? "") + "\n" +
+                L("当前整合包：", "Active playset: ") + (M.S.Active ?? "") + "\n" +
+                L("保存方式：", "Storage: ") + SafetyModeLabel(M.S) + "\n\n" +
+                L("只重建缺失的、由管理器创建的模组和设置文件夹，或把内容与当前整合包完全一致的文件夹转为链接；不认识的或被改过的文件夹会被拒绝，不会覆盖未知内容。修复前会先备份存档，中途失败会尝试恢复；游戏运行时不能修复。\n\n确认修复吗？", "DMM rebuilds missing managed folders or links identical folders. Unknown or modified folders are rejected. Saves are backed up first. Recovery is attempted on failure. Exit the game first.\n\nRepair now?");
             if (!Confirm(confirmText)) return;
-            Run(() => M.RepairLinks(), "模组文件夹已修复");
+            Run(() => M.RepairLinks(), L("模组文件夹已修复", "Folders repaired"));
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("修复模组文件夹", ex);
+            _safetySettingsNotice = SafetyErrorText(L("修复模组文件夹", "Repair mod folders"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -1006,13 +1007,13 @@ public sealed partial class MainWindow
         _safetySettingsNotice = null;
         try
         {
-            string confirmText = "恢复中断的操作？\n\n将检查并恢复上次没有完成的整合包切换或存档恢复；无法安全恢复时会停下并说明原因，不会删除未知数据；游戏运行时不能操作。\n\n确认继续吗？";
+            string confirmText = L("恢复中断的操作？\n\n将检查并恢复上次没有完成的整合包切换或存档恢复；无法安全恢复时会停下并说明原因，不会删除未知数据；游戏运行时不能操作。\n\n确认继续吗？", "Recover interrupted operations? DMM will check and restore unfinished changes. Exit Darkwood first.");
             if (!Confirm(confirmText)) return;
-            Run(() => M.Recover(), "中断操作的恢复检查已完成");
+            Run(() => M.Recover(), L("中断操作的恢复检查已完成", "Recovery check complete"));
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("恢复中断的操作", ex);
+            _safetySettingsNotice = SafetyErrorText(L("恢复中断的操作", "Recover interrupted operations"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -1024,24 +1025,24 @@ public sealed partial class MainWindow
         {
             string root = (_safetyTrustedRoot ?? "").Trim();
             if (root.Length == 0)
-                throw new InvalidOperationException("还不能修复：请先选择或填写可信的 BepInEx 文件夹。");
+                throw new InvalidOperationException(L("还不能修复：请先选择或填写可信的 BepInEx 文件夹。", "Select a trusted BepInEx folder."));
             if (!SafetyConfigured(M.S))
-                throw new InvalidOperationException("还不能修复：请先保存游戏文件夹和存档文件夹设置。");
+                throw new InvalidOperationException(L("还不能修复：请先保存游戏文件夹和存档文件夹设置。", "Save both paths first."));
             if (!Path.IsPathFullyQualified(root))
-                throw new InvalidOperationException("还不能修复：可信的 BepInEx 文件夹需要填写完整路径：" + root);
+                throw new InvalidOperationException(L("还不能修复：可信的 BepInEx 文件夹需要填写完整路径：", "Use an absolute BepInEx path: ") + root);
             string probe = SafetyTrustedProbeText(root);
             _safetyBaselineProbe = probe;
-            string confirmText = "修复游戏运行组件（BepInEx）？\n\n" +
-                "游戏文件夹：" + (M.S.Game ?? "") + "\n" +
-                "可信的 BepInEx 文件夹（由你确认）：" + root + "\n" +
-                "文件夹检查：\n" + probe + "\n\n" +
-                "修复只会替换 winhttp.dll、doorstop_config.ini 和 BepInEx/core：会先备份存档，并把旧组件备份到管理器里，不会动你的模组和设置文件夹；游戏运行时不能修复。请确认这个文件夹来自你信任的 BepInEx 5。\n\n确认修复吗？";
+            string confirmText = L("修复游戏运行组件（BepInEx）？\n\n", "Repair BepInEx?\n\n") +
+                L("游戏文件夹：", "Game: ") + (M.S.Game ?? "") + "\n" +
+                L("可信的 BepInEx 文件夹（由你确认）：", "Trusted BepInEx folder: ") + root + "\n" +
+                L("文件夹检查：\n", "Folder check:\n") + probe + "\n\n" +
+                L("修复只会替换 winhttp.dll、doorstop_config.ini 和 BepInEx/core：会先备份存档，并把旧组件备份到管理器里，不会动你的模组和设置文件夹；游戏运行时不能修复。请确认这个文件夹来自你信任的 BepInEx 5。\n\n确认修复吗？", "Only winhttp.dll, doorstop_config.ini and BepInEx/core will be replaced. Saves and old components are backed up. Mods and config are kept. Exit the game and verify the BepInEx 5 source.\n\nRepair now?");
             if (!Confirm(confirmText)) return;
-            Run(() => M.RepairBase(root), "游戏运行组件已修复");
+            Run(() => M.RepairBase(root), L("游戏运行组件已修复", "Loader repaired"));
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("修复游戏运行组件", ex);
+            _safetySettingsNotice = SafetyErrorText(L("修复游戏运行组件", "Repair loader"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -1051,7 +1052,7 @@ public sealed partial class MainWindow
         _safetySettingsNotice = null;
         try
         {
-            string? file = Pick("校验文件 (*.json)|*.json|所有文件 (*.*)|*.*");
+            string? file = Pick(L("校验文件 (*.json)|*.json|所有文件 (*.*)|*.*", "Manifest (*.json)|*.json|All files (*.*)|*.*"));
             if (!string.IsNullOrWhiteSpace(file))
             {
                 _safetyPeerLock = file;
@@ -1060,7 +1061,7 @@ public sealed partial class MainWindow
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("选择对方的校验文件", ex);
+            _safetySettingsNotice = SafetyErrorText(L("选择对方的校验文件", "Select peer manifest"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -1071,27 +1072,27 @@ public sealed partial class MainWindow
         try
         {
             if (!M.S.Managed)
-                throw new InvalidOperationException("还不能设置联机：请先开始管理游戏（需要当前整合包和校验文件）。");
+                throw new InvalidOperationException(L("还不能设置联机：请先开始管理游戏（需要当前整合包和校验文件）。", "Start managing the game first."));
             bool multiplayer = _safetyMultiplayerDraft ?? M.S.Multiplayer;
             string peer = (_safetyPeerLock ?? M.S.PeerLock ?? "").Trim();
             if (multiplayer && peer.Length == 0)
-                throw new InvalidOperationException("联机设置没有保存：开启联机需要先选择或填写对方的校验文件。");
+                throw new InvalidOperationException(L("联机设置没有保存：开启联机需要先选择或填写对方的校验文件。", "Select a peer manifest."));
             if (multiplayer && !Path.IsPathFullyQualified(peer))
-                throw new InvalidOperationException("联机设置没有保存：对方的校验文件需要填写完整路径：" + peer);
+                throw new InvalidOperationException(L("联机设置没有保存：对方的校验文件需要填写完整路径：", "Use an absolute manifest path: ") + peer);
             string confirmText = multiplayer
-                ? "开启联机？\n\n对方校验文件：" + peer + "\n当前整合包：" + (M.S.Active ?? "") + "\n\n管理器会检查这个文件存在，并且内容和当前整合包的校验文件完全一致，否则不能开启；启动前还会再核对一次。\n\n确认保存联机设置吗？"
-                : "关闭联机？\n\n对方校验文件（可留空）：" + (peer.Length > 0 ? peer : "（空）") + "\n\n确认保存联机设置吗？";
+                ? L("开启联机？\n\n对方校验文件：", "Enable multiplayer?\n\nPeer manifest: ") + peer + L("\n当前整合包：", "\nActive playset: ") + (M.S.Active ?? "") + L("\n\n管理器会检查这个文件存在，并且内容和当前整合包的校验文件完全一致，否则不能开启；启动前还会再核对一次。\n\n确认保存联机设置吗？", "\n\nManifests must match now and at launch. Save multiplayer settings?")
+                : L("关闭联机？\n\n对方校验文件（可留空）：", "Disable multiplayer?\n\nOptional peer manifest: ") + (peer.Length > 0 ? peer : L("（空）", "(empty)")) + L("\n\n确认保存联机设置吗？", "\n\nSave multiplayer settings?");
             if (!Confirm(confirmText)) return;
             Run(() =>
             {
                 M.SetNetwork(multiplayer, peer);
                 _safetyMultiplayerDraft = null;
                 _safetyPeerLock = null;
-            }, "联机设置已更新");
+            }, L("联机设置已更新", "Multiplayer settings updated"));
         }
         catch (Exception ex)
         {
-            _safetySettingsNotice = SafetyErrorText("保存联机设置", ex);
+            _safetySettingsNotice = SafetyErrorText(L("保存联机设置", "Save multiplayer settings"), ex);
             SafetyRefreshSettingsPage();
         }
     }
@@ -1102,12 +1103,12 @@ public sealed partial class MainWindow
         try
         {
             if (string.IsNullOrWhiteSpace(M.S.Saves))
-                throw new InvalidOperationException("还没有设置存档文件夹，无法备份。请先到“设置”完成首次设置。");
-            Run(() => M.SnapshotNow(), "已备份当前存档");
+                throw new InvalidOperationException(L("还没有设置存档文件夹，无法备份。请先到“设置”完成首次设置。", "Choose a save folder in Settings first."));
+            Run(() => M.SnapshotNow(), L("已备份当前存档", "Saves backed up"));
         }
         catch (Exception ex)
         {
-            _safetySavesNotice = SafetyErrorText("备份存档", ex);
+            _safetySavesNotice = SafetyErrorText(L("备份存档", "Back up saves"), ex);
             SafetyRefreshSavesPage();
         }
     }
@@ -1118,8 +1119,8 @@ public sealed partial class MainWindow
         try
         {
             if (string.IsNullOrWhiteSpace(M.S.Saves))
-                throw new InvalidOperationException("还没有设置存档文件夹，无法恢复存档备份。");
-            string detail = "备份 ID：" + id;
+                throw new InvalidOperationException(L("还没有设置存档文件夹，无法恢复存档备份。", "Select a save folder before restoring."));
+            string detail = L("备份 ID：", "Backup ID: ") + id;
             try
             {
                 List<Snapshot> list = Vault.List(M.L);
@@ -1128,11 +1129,11 @@ public sealed partial class MainWindow
                     Snapshot? found = list.FirstOrDefault(x => x != null && string.Equals(x.Id, id, StringComparison.Ordinal));
                     if (found != null)
                     {
-                        detail = "备份时间：" + SafetyFormatLocalTime(found.CreatedUtc) +
-                            "\n文件数量：" + found.Count.ToString(CultureInfo.InvariantCulture) +
-                            "\n大小：" + SafetyFormatBytes(found.Bytes) +
-                            "\n原因：" + (string.IsNullOrWhiteSpace(found.Reason) ? "（未记录原因）" : found.Reason ?? "") +
-                            "\n备份 ID：" + (found.Id ?? id);
+                        detail = L("备份时间：", "Backup time: ") + SafetyFormatLocalTime(found.CreatedUtc) +
+                            L("\n文件数量：", "\nFiles: ") + found.Count.ToString(CultureInfo.InvariantCulture) +
+                            L("\n大小：", "\nSize: ") + SafetyFormatBytes(found.Bytes) +
+                            L("\n原因：", "\nReason: ") + (string.IsNullOrWhiteSpace(found.Reason) ? L("（未记录原因）", "(no reason recorded)") : Diagnostic(found.Reason)) +
+                            L("\n备份 ID：", "\nBackup ID: ") + (found.Id ?? id);
                     }
                 }
             }
@@ -1140,16 +1141,16 @@ public sealed partial class MainWindow
             {
                 // 细节读取失败时仍使用 ID 作为确认信息，恢复操作自身会再次完整校验快照。
             }
-            string confirmText = "恢复这个存档备份？\n\n" +
+            string confirmText = L("恢复这个存档备份？\n\n", "Restore this backup?\n\n") +
                 detail + "\n" +
-                "目标存档文件夹：" + (M.S.Saves ?? "") + "\n\n" +
-                "恢复前会先备份你当前的存档，然后用这个备份里的全部内容替换存档文件夹，并逐个文件核对。空备份不能覆盖已有存档；游戏运行时不能恢复；中途失败会尝试恢复到操作前。\n\n确认恢复吗？";
+                L("目标存档文件夹：", "Destination: ") + (M.S.Saves ?? "") + "\n\n" +
+                L("恢复前会先备份你当前的存档，然后用这个备份里的全部内容替换存档文件夹，并逐个文件核对。空备份不能覆盖已有存档；游戏运行时不能恢复；中途失败会尝试恢复到操作前。\n\n确认恢复吗？", "Current saves will be backed up. DMM then replaces the entire save folder and verifies each file. Empty backups cannot overwrite saves. Exit the game first. DMM will attempt rollback on failure.\n\nRestore now?");
             if (!Confirm(confirmText)) return;
-            Run(() => M.RestoreSave(id), "已恢复存档备份");
+            Run(() => M.RestoreSave(id), L("已恢复存档备份", "Backup restored"));
         }
         catch (Exception ex)
         {
-            _safetySavesNotice = SafetyErrorText("恢复存档备份 " + id, ex);
+            _safetySavesNotice = SafetyErrorText(L("恢复存档备份 ", "Restore saves ") + id, ex);
             SafetyRefreshSavesPage();
         }
     }
@@ -1162,7 +1163,7 @@ public sealed partial class MainWindow
     {
         string text = "【" + action + "】" + ex.GetType().Name + "：" + ex.Message;
         if (ex.InnerException != null)
-            text += "（内部原因：" + ex.InnerException.GetType().Name + "：" + ex.InnerException.Message + "）";
+            text += L("（内部原因：", " (internal reason: ") + ex.InnerException.GetType().Name + "：" + ex.InnerException.Message + "）";
         return text;
     }
 
@@ -1186,10 +1187,10 @@ public sealed partial class MainWindow
 
     private static string SafetyLevelLabel(string level)
     {
-        if (SafetyLevelIs(level, "error")) return "有问题";
-        if (SafetyLevelIs(level, "warning")) return "要留意";
-        if (SafetyLevelIs(level, "ok")) return "正常";
-        return string.IsNullOrWhiteSpace(level) ? "未知" : level;
+        if (SafetyLevelIs(level, "error")) return L("有问题", "Error");
+        if (SafetyLevelIs(level, "warning")) return L("要留意", "Warning");
+        if (SafetyLevelIs(level, "ok")) return L("正常", "OK");
+        return string.IsNullOrWhiteSpace(level) ? L("未知", "Unknown") : level;
     }
 
     private static string SafetyLevelColor(string level)
@@ -1210,10 +1211,10 @@ public sealed partial class MainWindow
 
     private static string SafetyModeLabel(Settings s)
     {
-        if (!s.Managed) return "还没开始管理（只保存了文件夹设置）";
-        if (string.Equals(s.Mode ?? "", "copy", StringComparison.OrdinalIgnoreCase)) return "复制方式";
-        if (string.Equals(s.Mode ?? "", "link", StringComparison.OrdinalIgnoreCase)) return "链接方式";
-        return s.ForceCopy ? "复制方式（还未生效）" : "链接方式（磁盘支持时生效）";
+        if (!s.Managed) return L("还没开始管理（只保存了文件夹设置）", "Paths saved, not managed");
+        if (string.Equals(s.Mode ?? "", "copy", StringComparison.OrdinalIgnoreCase)) return L("复制方式", "Copy");
+        if (string.Equals(s.Mode ?? "", "link", StringComparison.OrdinalIgnoreCase)) return L("链接方式", "Link");
+        return s.ForceCopy ? L("复制方式（还未生效）", "Copy (pending)") : L("链接方式（磁盘支持时生效）", "Link if supported");
     }
 
     private static string SafetyFormatBytes(long bytes)
@@ -1249,46 +1250,46 @@ public sealed partial class MainWindow
 
     private static string SafetyGameProbeText(string? game)
     {
-        if (string.IsNullOrWhiteSpace(game)) return "游戏文件夹未填写。";
+        if (string.IsNullOrWhiteSpace(game)) return L("游戏文件夹未填写。", "No game path.");
         string g = game!.Trim();
         try
         {
-            if (!Path.IsPathFullyQualified(g)) return "不是完整路径：" + g;
+            if (!Path.IsPathFullyQualified(g)) return L("不是完整路径：", "Not an absolute path: ") + g;
             string full = Path.GetFullPath(g);
             Fs.Guard(full);
-            if (!Directory.Exists(full)) return "文件夹不存在：" + full;
+            if (!Directory.Exists(full)) return L("文件夹不存在：", "Missing folder: ") + full;
             string exe = Path.Combine(full, "Darkwood.exe");
             string bep = Path.Combine(full, "BepInEx");
-            return "Darkwood.exe：" + (File.Exists(exe) ? "已找到" : "没有找到") +
-                "；BepInEx 文件夹：" + (Directory.Exists(bep) ? "存在" : "未发现（纯净游戏确认开始管理时会安装）");
+            return "Darkwood.exe：" + (File.Exists(exe) ? L("已找到", "Found") : L("没有找到", "Missing")) +
+                L("；BepInEx 文件夹：", " · BepInEx: ") + (Directory.Exists(bep) ? L("存在", "Present") : L("未发现（纯净游戏确认开始管理时会安装）", "Missing (installed during clean setup)"));
         }
         catch (Exception ex)
         {
-            return SafetyErrorText("检查游戏文件夹 " + g, ex);
+            return SafetyErrorText(L("检查游戏文件夹 ", "Check game path ") + g, ex);
         }
     }
 
     private static string SafetyDirStateText(string? path)
     {
-        if (string.IsNullOrWhiteSpace(path)) return "未填写路径。";
+        if (string.IsNullOrWhiteSpace(path)) return L("未填写路径。", "Path missing.");
         string raw = path!.Trim();
         try
         {
-            if (!Path.IsPathFullyQualified(raw)) return "不是完整路径：" + raw;
+            if (!Path.IsPathFullyQualified(raw)) return L("不是完整路径：", "Not an absolute path: ") + raw;
             string full;
             try { full = Path.GetFullPath(raw); }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
             {
-                return SafetyErrorText("整理文件夹路径 " + raw, ex);
+                return SafetyErrorText(L("整理文件夹路径 ", "Normalize path ") + raw, ex);
             }
             string? linkTarget = null;
             try { linkTarget = Links.Target(full); }
             catch (Exception ex)
             {
-                return "无法识别这个路径（可能是特殊链接或无法访问）：" + full + "；" + SafetyErrorText("检查链接去向", ex);
+                return L("无法识别这个路径（可能是特殊链接或无法访问）：", "Unrecognized or inaccessible path: ") + full + "；" + SafetyErrorText(L("检查链接去向", "Check link target"), ex);
             }
             if (linkTarget != null)
-                return "这是链接，指向 " + linkTarget + "（首次管理只接受普通文件夹）";
+                return L("这是链接，指向 ", "Link to ") + linkTarget + L("（首次管理只接受普通文件夹）", " (first setup requires a regular folder)");
             Fs.Guard(full);
             if (Directory.Exists(full))
             {
@@ -1319,34 +1320,34 @@ public sealed partial class MainWindow
                 {
                     // 示例条目读取失败不影响主要统计。
                 }
-                string text = "普通文件夹，共 " + files.Length.ToString(CultureInfo.InvariantCulture) + " 个文件，大小 " +
+                string text = L("普通文件夹，共 ", "Folder: ") + files.Length.ToString(CultureInfo.InvariantCulture) + L(" 个文件，大小 ", " files, ") +
                     SafetyFormatBytes(bytes);
                 if (samples.Count > 0)
-                    text += "；里面能看到：" + string.Join("、", samples.ToArray()) + (samples.Count >= 4 ? "…" : "");
+                    text += L("；里面能看到：", " · Contents: ") + string.Join("、", samples.ToArray()) + (samples.Count >= 4 ? "…" : "");
                 return text;
             }
             if (Fs.Exists(full) || File.Exists(full))
-                return "不是文件夹（可能是一个文件或异常条目）：" + full;
-            return "不存在（首次管理时会按空文件夹处理）";
+                return L("不是文件夹（可能是一个文件或异常条目）：", "Not a folder: ") + full;
+            return L("不存在（首次管理时会按空文件夹处理）", "Missing (treated as empty at setup)");
         }
         catch (Exception ex)
         {
-            return SafetyErrorText("检查文件夹情况 " + raw, ex);
+            return SafetyErrorText(L("检查文件夹情况 ", "Inspect folder ") + raw, ex);
         }
     }
 
     private static string SafetySavesProbeText(string? saves)
     {
-        if (string.IsNullOrWhiteSpace(saves)) return "还没填写存档文件夹。";
+        if (string.IsNullOrWhiteSpace(saves)) return L("还没填写存档文件夹。", "No save folder.");
         string raw = saves!.Trim();
         try
         {
-            if (!Path.IsPathFullyQualified(raw)) return "不是完整路径：" + raw;
+            if (!Path.IsPathFullyQualified(raw)) return L("不是完整路径：", "Not an absolute path: ") + raw;
             string full;
             try { full = Path.GetFullPath(raw); }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
             {
-                return SafetyErrorText("整理存档路径 " + raw, ex);
+                return SafetyErrorText(L("整理存档路径 ", "Normalize save path ") + raw, ex);
             }
             Fs.Guard(full);
             if (Directory.Exists(full))
@@ -1367,37 +1368,37 @@ public sealed partial class MainWindow
                 }
                 string leaf = "";
                 try { leaf = Path.GetFileName(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)); } catch { leaf = ""; }
-                string text = "现有 " + files.Length.ToString(CultureInfo.InvariantCulture) + " 个文件，大小 " +
+                string text = L("现有 ", "Current: ") + files.Length.ToString(CultureInfo.InvariantCulture) + L(" 个文件，大小 ", " files, ") +
                     SafetyFormatBytes(bytes) + "：" + full;
                 if (string.Equals(leaf, "DARKWOOD", StringComparison.OrdinalIgnoreCase))
-                    text += "；注意：这看起来是上一级文件夹（可能包含旧备份），请选择里面的 1_4Save 文件夹。";
+                    text += L("；注意：这看起来是上一级文件夹（可能包含旧备份），请选择里面的 1_4Save 文件夹。", " · Warning: this may be the parent folder. Verify 1_4Save.");
                 return text;
             }
             if (Fs.Exists(full) || File.Exists(full))
-                return "路径被文件占用了，不能作为存档文件夹：" + full;
-            return "尚不存在：" + full + "（不会擅自创建；空备份不会覆盖现有存档）";
+                return L("路径被文件占用了，不能作为存档文件夹：", "File occupies save path: ") + full;
+            return L("尚不存在：", "Missing: ") + full + L("（不会擅自创建；空备份不会覆盖现有存档）", " (will not be created. Empty backups cannot overwrite saves.)");
         }
         catch (Exception ex)
         {
-            return SafetyErrorText("检查存档文件夹 " + raw, ex);
+            return SafetyErrorText(L("检查存档文件夹 ", "Inspect save folder ") + raw, ex);
         }
     }
 
     private static string SafetyTrustedProbeText(string? trustedRoot)
     {
-        if (string.IsNullOrWhiteSpace(trustedRoot)) return "还没选择可信的 BepInEx 文件夹。";
+        if (string.IsNullOrWhiteSpace(trustedRoot)) return L("还没选择可信的 BepInEx 文件夹。", "Choose a trusted BepInEx folder.");
         string raw = trustedRoot!.Trim();
         try
         {
-            if (!Path.IsPathFullyQualified(raw)) return "可信的 BepInEx 文件夹需要填写完整路径：" + raw;
+            if (!Path.IsPathFullyQualified(raw)) return L("可信的 BepInEx 文件夹需要填写完整路径：", "Use an absolute BepInEx path.") + raw;
             string full;
             try { full = Path.GetFullPath(raw); }
             catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
             {
-                return SafetyErrorText("整理可信的 BepInEx 文件夹路径 " + raw, ex);
+                return SafetyErrorText(L("整理可信的 BepInEx 文件夹路径 ", "Normalize BepInEx path ") + raw, ex);
             }
             Fs.Guard(full);
-            if (!Directory.Exists(full)) return "可信的 BepInEx 文件夹不存在：" + full;
+            if (!Directory.Exists(full)) return L("可信的 BepInEx 文件夹不存在：", "Missing BepInEx folder: ") + full;
             string winhttp = Path.Combine(full, "winhttp.dll");
             string doorstop = Path.Combine(full, "doorstop_config.ini");
             string core = Path.Combine(full, "BepInEx", "core");
@@ -1407,31 +1408,31 @@ public sealed partial class MainWindow
                 try
                 {
                     string[] coreFiles = Fs.Files(core);
-                    coreText = "存在（" + coreFiles.Length.ToString(CultureInfo.InvariantCulture) + " 个文件）";
+                    coreText = L("存在（", "Present (") + coreFiles.Length.ToString(CultureInfo.InvariantCulture) + L(" 个文件）", " files)");
                 }
                 catch (Exception ex)
                 {
-                    coreText = "存在但无法读取：" + SafetyErrorText("枚举 BepInEx/core", ex);
+                    coreText = L("存在但无法读取：", "Cannot read: ") + SafetyErrorText(L("枚举 BepInEx/core", "List BepInEx/core"), ex);
                 }
             }
             else
             {
-                coreText = "缺失";
+                coreText = L("缺失", "Missing");
             }
             string bepDll = Path.Combine(core, "BepInEx.dll");
             string preloader = Path.Combine(core, "BepInEx.Preloader.dll");
             string harmony = Path.Combine(core, "0Harmony.dll");
-            return "文件夹：" + full +
-                "\nwinhttp.dll：" + (File.Exists(winhttp) ? "存在" : "缺失") +
-                "\ndoorstop_config.ini：" + (File.Exists(doorstop) ? "存在" : "缺失") +
+            return L("文件夹：", "Folder: ") + full +
+                "\nwinhttp.dll：" + (File.Exists(winhttp) ? L("存在", "Present") : L("缺失", "Missing")) +
+                "\ndoorstop_config.ini：" + (File.Exists(doorstop) ? L("存在", "Present") : L("缺失", "Missing")) +
                 "\nBepInEx/core：" + coreText +
-                "\n关键文件：BepInEx.dll=" + (File.Exists(bepDll) ? "存在" : "缺失") +
-                "，BepInEx.Preloader.dll=" + (File.Exists(preloader) ? "存在" : "缺失") +
-                "，0Harmony.dll=" + (File.Exists(harmony) ? "存在" : "缺失");
+                L("\n关键文件：BepInEx.dll=", "\nRequired: BepInEx.dll=") + (File.Exists(bepDll) ? L("存在", "Present") : L("缺失", "Missing")) +
+                "，BepInEx.Preloader.dll=" + (File.Exists(preloader) ? L("存在", "Present") : L("缺失", "Missing")) +
+                "，0Harmony.dll=" + (File.Exists(harmony) ? L("存在", "Present") : L("缺失", "Missing"));
         }
         catch (Exception ex)
         {
-            return SafetyErrorText("检查可信的 BepInEx 文件夹 " + raw, ex);
+            return SafetyErrorText(L("检查可信的 BepInEx 文件夹 ", "Inspect BepInEx ") + raw, ex);
         }
     }
 
@@ -1447,30 +1448,30 @@ public sealed partial class MainWindow
             if (string.Equals(code, "unknown-file", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(code, "extra-dll", StringComparison.OrdinalIgnoreCase))
             {
-                suspicious.Add((string.Equals(code, "extra-dll", StringComparison.OrdinalIgnoreCase) ? "额外程序文件" : "未登记文件") + "：" + (f.Message ?? ""));
+                suspicious.Add((string.Equals(code, "extra-dll", StringComparison.OrdinalIgnoreCase) ? L("额外程序文件", "Extra executables") : L("未登记文件", "Unregistered files")) + "：" + Diagnostic(f.Message));
             }
         }
         bool copyMode = s.ForceCopy || string.Equals(s.Mode ?? "", "copy", StringComparison.OrdinalIgnoreCase);
         string modeNote;
         if (!s.Managed)
         {
-            modeNote = "游戏还没开始管理，暂时无法检查模组文件夹；模组运行时可能向游戏目录写入文件。";
+            modeNote = L("游戏还没开始管理，暂时无法检查模组文件夹；模组运行时可能向游戏目录写入文件。", "Start managing Darkwood to check mod folders.");
         }
         else if (copyMode)
         {
-            modeNote = "当前是复制方式：游戏里的模组文件夹是当前整合包的副本。退出游戏同步时，管理器会备份新增数据，并把新增的程序文件单独隔离，不会自动并入可信模组；游戏根目录里的写入不会被跟踪。";
+            modeNote = L("当前是复制方式：游戏里的模组文件夹是当前整合包的副本。退出游戏同步时，管理器会备份新增数据，并把新增的程序文件单独隔离，不会自动并入可信模组；游戏根目录里的写入不会被跟踪。", "Copy mode: the game uses a copy of the active playset.");
         }
         else
         {
-            modeNote = "当前是链接方式：游戏里的模组文件夹直接指向当前整合包，模组写入会直接改动当前整合包内容；发现未登记的新增文件会提醒。游戏根目录里的写入不会被跟踪。";
+            modeNote = L("当前是链接方式：游戏里的模组文件夹直接指向当前整合包，模组写入会直接改动当前整合包内容；发现未登记的新增文件会提醒。游戏根目录里的写入不会被跟踪。", "Link mode: the game uses the active playset directly.");
         }
         if (suspicious.Count > 0)
         {
-            return "检测到模组文件夹里多了未登记的文件或额外程序（" + suspicious.Count.ToString(CultureInfo.InvariantCulture) +
-                " 项）：" + string.Join("；", suspicious.ToArray()) + "。" + modeNote +
-                " 请先确认来源，再决定清理或重新导入，不要直接忽略；管理器无法阻止模组自己写文件。";
+            return L("检测到模组文件夹里多了未登记的文件或额外程序（", "Unregistered files or extra executables found (") + suspicious.Count.ToString(CultureInfo.InvariantCulture) +
+                L(" 项）：", "): ") + string.Join("；", suspicious.ToArray()) + "。" + modeNote +
+                L(" 请先确认来源，再决定清理或重新导入，不要直接忽略；管理器无法阻止模组自己写文件。", " Verify their source before removing or importing them.");
         }
-        return "没有在模组文件夹里发现未登记的文件或额外程序。" + modeNote + " 管理器无法阻止模组自己写文件，请谨慎使用会写入游戏目录的模组。";
+        return L("没有在模组文件夹里发现未登记的文件或额外程序。", "No extra files detected.") + modeNote + L(" 管理器无法阻止模组自己写文件，请谨慎使用会写入游戏目录的模组。", " DMM cannot prevent mods from writing files.");
     }
 
     private string SafetySteamLossText(Settings s, out bool severe)
@@ -1478,7 +1479,7 @@ public sealed partial class MainWindow
         severe = false;
         string game = (s.Game ?? "").Trim();
         if (game.Length == 0)
-            return "还没有设置游戏文件夹，无法检查游戏运行组件是否被 Steam 校验或游戏更新清除。请先在“设置”里填写游戏文件夹，再回来体检。";
+            return L("还没有设置游戏文件夹，无法检查游戏运行组件是否被 Steam 校验或游戏更新清除。请先在“设置”里填写游戏文件夹，再回来体检。", "Set the game folder first.");
         List<Finding> baseline;
         try
         {
@@ -1487,7 +1488,7 @@ public sealed partial class MainWindow
         }
         catch (Exception ex)
         {
-            return SafetyErrorText("检查游戏运行组件", ex);
+            return SafetyErrorText(L("检查游戏运行组件", "Check loader"), ex);
         }
         var critical = new List<string>();
         var other = new List<string>();
@@ -1496,7 +1497,7 @@ public sealed partial class MainWindow
             if (f is null) continue;
             if (!SafetyLevelIs(f.Level ?? "", "error")) continue;
             string code = f.Code ?? "";
-            string item = (code.Length > 0 ? code + "：" : "") + (f.Message ?? "");
+            string item = (code.Length > 0 ? code + "：" : "") + Diagnostic(f.Message);
             if (string.Equals(code, "base.winhttp", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(code, "base.doorstop", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(code, "base.bepinex", StringComparison.OrdinalIgnoreCase) ||
@@ -1516,15 +1517,15 @@ public sealed partial class MainWindow
         if (critical.Count > 0)
         {
             severe = true;
-            return "发现游戏运行组件缺失或被改动：" + string.Join("；", critical.ToArray()) +
-                "。这通常是 Steam 的“验证游戏文件完整性”或游戏更新清除/覆盖了 winhttp.dll、doorstop_config.ini、BepInEx/core。请先在“设置”里选择可信的 BepInEx 5 文件夹执行“修复游戏组件”，修好前不要启动游戏。";
+            return L("发现游戏运行组件缺失或被改动：", "Missing or modified loader files: ") + string.Join("；", critical.ToArray()) +
+                L("。这通常是 Steam 的“验证游戏文件完整性”或游戏更新清除/覆盖了 winhttp.dll、doorstop_config.ini、BepInEx/core。请先在“设置”里选择可信的 BepInEx 5 文件夹执行“修复游戏组件”，修好前不要启动游戏。", ". Steam verification can remove these files. Repair in Settings.");
         }
         if (other.Count > 0)
         {
-            return "检查发现错误：" + string.Join("；", other.ToArray()) +
-                "。请确认游戏文件夹和 BepInEx 是否正常；Steam 校验或游戏更新可能已经改动了游戏文件。";
+            return L("检查发现错误：", "Check failed: ") + string.Join("；", other.ToArray()) +
+                L("。请确认游戏文件夹和 BepInEx 是否正常；Steam 校验或游戏更新可能已经改动了游戏文件。", ". Check the game folder and BepInEx.");
         }
-        return "游戏运行组件目前完整。注意：在 Steam 里执行“验证游戏文件完整性”或游戏更新，仍可能移除或覆盖 winhttp.dll、doorstop_config.ini 和 BepInEx/core，导致模组失效；每次校验后请回来复查，若丢失请用可信的 BepInEx 5 文件夹修复。";
+        return L("游戏运行组件目前完整。注意：在 Steam 里执行“验证游戏文件完整性”或游戏更新，仍可能移除或覆盖 winhttp.dll、doorstop_config.ini 和 BepInEx/core，导致模组失效；每次校验后请回来复查，若丢失请用可信的 BepInEx 5 文件夹修复。", "Loader intact. Steam verification may remove loader files.");
     }
 
     private static string SafetyReadLogTail(string path, int maxLines, int maxBytes, out string info)
@@ -1532,7 +1533,7 @@ public sealed partial class MainWindow
         info = "";
         if (string.IsNullOrWhiteSpace(path))
         {
-            info = "日志路径为空。";
+            info = L("日志路径为空。", "No log path.");
             return "";
         }
         if (maxLines <= 0) maxLines = 1;
@@ -1543,18 +1544,18 @@ public sealed partial class MainWindow
             Fs.Guard(full);
             if (Directory.Exists(full))
             {
-                info = "日志路径是目录：" + full;
+                info = L("日志路径是目录：", "Log path is a folder: ") + full;
                 return "";
             }
             if (!File.Exists(full))
             {
                 if (Fs.Exists(full))
                 {
-                    info = "日志路径异常（存在但不是普通文件）：" + full;
+                    info = L("日志路径异常（存在但不是普通文件）：", "Invalid log path: ") + full;
                     return "";
                 }
-                info = "日志文件尚不存在：" + full;
-                return "（暂无日志文件）";
+                info = L("日志文件尚不存在：", "No log file yet: ") + full;
+                return L("（暂无日志文件）", "(no log)");
             }
             long total;
             string text;
@@ -1589,16 +1590,16 @@ public sealed partial class MainWindow
             var tail = new List<string>();
             for (int i = from; i < allLines.Length; i++) tail.Add(allLines[i]);
             string joined = string.Join("\n", tail.ToArray());
-            info = "大小：" + SafetyFormatBytes(total) + "；最后修改：" +
-                lastWrite.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + "；显示末尾 " +
-                tail.Count.ToString(CultureInfo.InvariantCulture) + " 行" +
-                (truncated ? "（只显示最近 " + SafetyFormatBytes(maxBytes) + "，更早内容已省略）" : "（完整内容）") +
-                "；路径：" + full;
-            return joined.Length > 0 ? joined : "（日志为空）";
+            info = L("大小：", "Size: ") + SafetyFormatBytes(total) + L("；最后修改：", " · Modified: ") +
+                lastWrite.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + L("；显示末尾 ", " · Last ") +
+                tail.Count.ToString(CultureInfo.InvariantCulture) + L(" 行", " lines") +
+                (truncated ? L("（只显示最近 ", "(last ") + SafetyFormatBytes(maxBytes) + L("，更早内容已省略）", " only)") : L("（完整内容）", "(full)")) +
+                L("；路径：", " · Path: ") + full;
+            return joined.Length > 0 ? joined : L("（日志为空）", "(empty log)");
         }
         catch (Exception ex)
         {
-            info = SafetyErrorText("读取日志尾部 " + path, ex);
+            info = SafetyErrorText(L("读取日志尾部 ", "Read log tail ") + path, ex);
             return "";
         }
     }
@@ -1771,7 +1772,7 @@ public sealed partial class MainWindow
             Padding = new Thickness(12, 8, 12, 8),
             Margin = new Thickness(0, 6, 0, 6),
             Child = Stack(
-                SafetyLabel(title + (severe ? "（需要先处理）" : ""), 15, color),
+                SafetyLabel(title + (severe ? L("（需要先处理）", " (action needed)") : ""), 15, color),
                 SafetyLabel(body, 13, "#ECEAE3")
             )
         };
