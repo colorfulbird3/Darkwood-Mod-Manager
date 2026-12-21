@@ -1,10 +1,20 @@
-# Darkwood Mod Manager
+# Darkwood Mod Manager (DMM)
 
-**作者 / Author** · [colorfulbird3](https://github.com/colorfulbird3)
+**作者 / Author** · [colorfulbird3](https://github.com/colorfulbird3/)
+
+DMM 是《阴暗森林》（Darkwood）的 Windows 模组管理器。它可以导入 BepInEx 插件、切换单人和联机整合包，并在尝试新模组前备份存档。
+
+DMM manages BepInEx plugins for Darkwood on Windows. Keep separate solo and co-op profiles and back up saves before trying new mods.
+
+[GitHub Releases](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases) · [Nexus Mods](https://www.nexusmods.com/darkwood/mods/52) · [Mod DB](https://www.moddb.com/games/darkwood/downloads/darkwood-mod-manager-dmm-v011-windows-x64) · [截图 / Screenshots](https://www.nexusmods.com/darkwood/mods/52?tab=images)
+
+**同一作者的项目 / Also by colorfulbird3** · [Darkwood Multiplayer Framework (DMF)](https://github.com/colorfulbird3/Darkwood-Multiplayer-framework) · [Nexus Mods](https://www.nexusmods.com/darkwood/mods/53) · [Mod DB](https://www.moddb.com/mods/darkwood-multiplayer-framework-dmf)
+
+DMM 可独立使用。需要合作联机时可另装 DMF。DMM works on its own. Install DMF separately for co-op.
 
 [Download v0.1.1 (Windows x64)](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.1/Darkwood-Mod-Manager-v0.1.1-win-x64.zip) · [简体中文](README.md) · [Compatibility](docs/compatibility.md#compatibility)
 
-DMM manages local BepInEx 5 mods for the Windows Steam version of Darkwood. The desktop interface is in Simplified Chinese.
+The desktop interface is in Simplified Chinese.
 
 Keep a profile for solo play and another for co-op. Each profile remembers its mod versions, enabled plugins and configuration files. Close the game before switching profiles.
 
