@@ -65,6 +65,7 @@ public sealed partial class MainWindow : Window
     {
         ("home", L("首页", "Home")),
         ("mods", "MOD"),
+        ("market", L("模组市场", "Market")),
         ("store", L("MOD库", "MOD Library")),
         ("profiles", L("整合包", "Playsets")),
         ("saves", L("存档", "Saves")),
@@ -193,6 +194,7 @@ public sealed partial class MainWindow : Window
 
     private void ShellOnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        if (marketJob != null) { e.Cancel = true; marketJob.Cancel(); return; }
         if (_shellBusy)
         {
             e.Cancel = true;
@@ -625,8 +627,8 @@ public sealed partial class MainWindow : Window
         {
             _shellNavPanel.Children.Add(ShellBuildNavButton(item.Key, item.Label));
         }
-        side.Children.Add(_shellNavPanel);
-        Grid.SetRow(_shellNavPanel, 1);
+        var navScroll = new ScrollViewer { Content=_shellNavPanel, VerticalScrollBarVisibility=ScrollBarVisibility.Auto, HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled }; side.Children.Add(navScroll);
+        Grid.SetRow(navScroll, 1);
 
         // 底部版本与目录信息
         var footer = new StackPanel { Margin = new Thickness(18, 8, 16, 16) };
@@ -644,7 +646,7 @@ public sealed partial class MainWindow : Window
         });
         var tagline = new TextBlock
         {
-            Text = L("本地离线 · 不改动游戏核心", "Offline · Game core untouched"),
+            Text = L("本地管理 · 按需联网", "Local library · Online market"),
             FontSize = 11,
             Foreground = ShellBrush("#7F9185"),
             Margin = new Thickness(0, 3, 0, 0)
@@ -777,6 +779,7 @@ public sealed partial class MainWindow : Window
                 return "M 2,9 L 9,2.5 L 16,9 M 4.2,8.2 L 4.2,15.5 L 13.8,15.5 L 13.8,8.2";
             case "mods":
                 return "M 9,2 L 15.5,5.5 L 15.5,12.5 L 9,16 L 2.5,12.5 L 2.5,5.5 Z M 2.5,5.5 L 9,9 L 15.5,5.5 M 9,9 L 9,16";
+            case "market": return "M 2,7 L 4,3 L 14,3 L 16,7 L 2,7 M 4,7 L 4,15 L 14,15 L 14,7 M 8,15 L 8,10 L 11,10 L 11,15";
             case "profiles":
                 return "M 9,2.5 L 16,6.5 L 9,10.5 L 2,6.5 Z M 3.5,10.2 L 9,13.2 L 14.5,10.2 M 3.5,13 L 9,16 L 14.5,13";
             case "saves":
@@ -804,7 +807,7 @@ public sealed partial class MainWindow : Window
         {
             // 使用回退版本号。
         }
-        return "0.1.2";
+        return "0.2.0";
     }
 
     private Border ShellBuildFeedbackBar()
@@ -1158,7 +1161,7 @@ public sealed partial class MainWindow : Window
     private void ShowPage(string key)
     {
         string normalized = (key ?? "").Trim().ToLowerInvariant();
-        if (normalized != "home" && normalized != "mods" && normalized != "store" && normalized != "profiles" && normalized != "saves" &&
+        if (normalized != "home" && normalized != "mods" && normalized != "market" && normalized != "store" && normalized != "profiles" && normalized != "saves" &&
             normalized != "doctor" && normalized != "settings" && normalized != "logs")
             normalized = "home";
         _shellPageKey = normalized;
@@ -1190,6 +1193,7 @@ public sealed partial class MainWindow : Window
                 case "mods":
                     view = ModsPage();
                     break;
+                case "market": view = MarketPage(); break;
                 case "store":
                     view = StorePage();
                     break;

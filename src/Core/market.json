@@ -1,0 +1,100 @@
+[
+  {
+    "Name": "Darkwood Multiplayer Framework",
+    "Id": "com.darkwood.multiplayer.framework.rebuilt.adapter",
+    "Version": "0.8.9.4-pre.7",
+    "Url": "https://github.com/colorfulbird3/Darkwood-Multiplayer-framework/releases/download/v0.8.9.4-pre.7/Darkwood-MP-Installer-v0.8.9.4-pre.7.zip",
+    "Sha256": "1F7800C87B75D0121A4DDB5C4530F95421629AD1CDFCCFEEA5869089043B910E"
+  },
+  {
+    "Name": "Darkwood Customizer",
+    "Id": "amione.DarkwoodCustomizer",
+    "Version": "1.7.2",
+    "Url": "https://github.com/xamionex/DarkwoodCustomizer/releases/download/1.7.2-debugging/DarkwoodCustomizer.zip",
+    "Sha256": "F7420CE0E526EC62466C3B254C7AD98E5A78DBC97F8AEB1F28CA97DBF0469794"
+  },
+  {
+    "Name": "Darkwood Customizer",
+    "Id": "amione.DarkwoodCustomizer",
+    "Version": "1.7.1",
+    "Url": "https://github.com/xamionex/DarkwoodCustomizer/releases/download/1.7.1-debugging/DarkwoodCustomizer.zip",
+    "Sha256": "2F95FE0171A0843E7502374A09BA4F3E50F95008DEF872A612293DB4B3DDCE89"
+  },
+  {
+    "Name": "Forest Order",
+    "Id": "dw.forestorder.backpack",
+    "Version": "0.7.0",
+    "Url": "https://github.com/AlphaChop-x/Darkwood-ForestOrder/releases/download/v0.7.0/ForestOrder.zip",
+    "Sha256": "EC7F708B4F74CC58AFA7B43350A8F2CEB1D2D33534E95D0E126640E83B531379"
+  },
+  {
+    "Name": "Darkwood Randomizer",
+    "Id": "DarkwoodRandomizer",
+    "Version": "1.1.0",
+    "Url": "https://github.com/AnteDeliria/DarkwoodRandomizer/releases/download/v1.1.0/DarkwoodRandomizer1.1.0.zip",
+    "Sha256": "8182F94E6BFAD91098B381FCAEB5E6EB9E93311C4620876018A15FFAAA450166"
+  },
+  {
+    "Name": "DarkwoodMP",
+    "Id": "com.darkwoodmp.coop",
+    "Version": "0.30.0",
+    "Url": "https://github.com/roopezero/darkwood-mp/releases/download/v0.30.0/DarkwoodMP-win.zip",
+    "Sha256": "B765003590BB6D8DE8F612240B2337758D47FAE5CB59455BD3D3AD5603718938"
+  },
+  {
+    "Name": "DarkwoodMP",
+    "Id": "com.darkwoodmp.coop",
+    "Version": "0.29.4",
+    "Url": "https://github.com/roopezero/darkwood-mp/releases/download/v0.29.4/DarkwoodMP-win.zip",
+    "Sha256": "2D42A7E2710DD637BAC595C81623371A74BA3608AF6774469C4731280779A268"
+  },
+  {
+    "Name": "Darkwood Japanese",
+    "Id": "jp.darkwood.japanese",
+    "Version": "1.1.0",
+    "Url": "https://github.com/utausnskareshi/darkwood-japanese-mod/releases/download/v1.1.0/DarkwoodJP_v1.1.0.zip",
+    "Sha256": "369360A27CCF079AD7C04C79CCF207F63CF7E4FA06BC468ED18C3C162918C59B"
+  },
+  {
+    "Name": "Darkwood Japanese",
+    "Id": "jp.darkwood.japanese",
+    "Version": "1.0.0",
+    "Url": "https://github.com/utausnskareshi/darkwood-japanese-mod/releases/download/v1.0.0/DarkwoodJP_v1.0.0.zip",
+    "Sha256": "A171989E5373372CBD7D562764C390D3852E0B8A753DD520729DBEB65891FC87"
+  },
+  {
+    "Name": "Configuration Manager",
+    "Id": "com.bepis.bepinex.configurationmanager",
+    "Version": "19.1",
+    "Url": "https://github.com/BepInEx/BepInEx.ConfigurationManager/releases/download/v19.1/BepInEx.ConfigurationManager_BepInEx5_v19.1.zip",
+    "Sha256": "DC10B1E7435DD3E0D32658B3F0F4230DDD71750164963B1095DECA3BC3A98275"
+  },
+  {
+    "Name": "Graphics Settings",
+    "Id": "keelhauled.graphicssettings",
+    "Version": "1.5",
+    "Url": "https://github.com/BepInEx/BepInEx.GraphicsSettings/releases/download/v1.5/BepInEx.GraphicsSettings_v1.5.zip",
+    "Sha256": "D771F5DDB873D3AC75173293EE7B898AC4F09BC7100D5378A301673A030D5817"
+  },
+  {
+    "Name": "Item Spawner",
+    "Id": "mishka.darkwood.itemgranter",
+    "Version": "1.0.0",
+    "Url": "https://www.nexusmods.com/darkwood/mods/33",
+    "Sha256": "ACFF9C73EF6FC509190C518AD9AC006B8B7B78DD9DD5D1304DFAA26DBD6D8994"
+  },
+  {
+    "Name": "Gun Flashlight",
+    "Id": "com.darkwood.gunflashlight",
+    "Version": "1.0.0",
+    "Url": "https://www.nexusmods.com/darkwood/mods/49",
+    "Sha256": "641F48B4CE32AC00CFFF24C21E1CED32CC530411EE65410376896765FB90E472"
+  },
+  {
+    "Name": "QOL Sprint",
+    "Id": "QOLSprint",
+    "Version": "1.0.0",
+    "Url": "https://www.nexusmods.com/darkwood/mods/19",
+    "Sha256": "F7F433DD12B9FC7C8CF28358E0A24564D2759E4ECF0C91CC25DC72A26FC774B6"
+  }
+]

@@ -1,0 +1,17 @@
+DMM 0.2.0 · 模组市场 · 本地测试版 / Local test build
+colorfulbird3 · Windows x64
+
+解压到独立目录，保留程序旁的 BepInEx ZIP。关闭游戏并备份存档。启动 Darkwood Mod Manager.exe，在设置中确认游戏目录。建议在“整合包”新建测试包并切换过去。
+
+1. 打开“模组市场”，按名称、作者、ID 或功能搜索。点“下载安装”会直接启用到当前包，换版也会替换当前包里的同一插件。可在整合包历史中回滚。
+2. 用“加入多选”或“整合包”安装组合。下载及校验全部成功后才会切换游戏插件。失败时已验证的文件可能保留在 MOD 库。开始写入时请不要强行退出。
+3. “刷新发布信息”从 GitHub 获取上游版本、下载数和时间。查询失败仍可用内置目录。“可更新”只比较目录内的版本。新上游版本需要审核并加入目录后才能直装。
+4. Nexus 项目需在原站完成授权和下载，再选择原始 ZIP 校验导入。重打包或不同版本会被拒绝。未收录的模组可以从首页手动导入。
+5. 导出清单仅含已启用且原始 ZIP 校验通过的 GitHub 目录项目及版本。导入为合并，不删除其他模组，不传输配置、存档或账号信息。
+6. DMF 与 DarkwoodMP 使用不同整合包。DMF 与 Forest Order 默认都用 F6，首次启动后退出游戏，在当前配置的 dw.forestorder.backpack.cfg 修改 SortKey。联机双方须自行核对模组、配置及版本。
+7. 市场不安装预加载补丁、游戏本体替换或整合包共用翻译。自带 BepInEx 用于首次设置。第三方模组由原作者提供，哈希校验只能验证文件一致性。
+
+Extract to a separate folder and keep the BepInEx ZIP beside the executable. Exit the game, back up saves, confirm your game path in Settings and switch to a test playset.
+Market installs verified GitHub packages into the active playset. Use Select for a batch or Packs for a preset. Switch versions with the dropdown or restore a backup in Playsets. Release lookup is optional. Updates compare approved catalog versions only.
+For Nexus, download the listed version on the author's site and select the original ZIP. Shared lists contain supported GitHub IDs and versions only. Import merges selections without deleting unrelated mods or sharing saves or settings.
+Keep DMF and DarkwoodMP separate. With DMF, rebind Forest Order's SortKey from F6 after the first launch. Shared patchers, game overhauls and translations are not installed by Market. Hash checks verify file identity only.

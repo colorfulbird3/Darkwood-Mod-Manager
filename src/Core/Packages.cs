@@ -1510,6 +1510,8 @@ public static class Packages
         throw new InvalidOperationException("无法创建唯一临时目录: " + baseName);
     }
 
+    internal static void DiscardMarketPreview(Preview preview) => TryDelete(preview.Folder);
+
     private static void TryDelete(string? dir)
     {
         if (string.IsNullOrEmpty(dir)) return;
