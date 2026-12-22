@@ -121,6 +121,7 @@ namespace Dmm.Tests
             Run("错误哈希拒绝提交", () => TestWrongHash(root));
             Run("篡改 store 载荷被 Checks 检出", () => TestStoreTamperDetected(root));
             Run("冲突检测", () => TestConflicts(root));
+                Run("特殊安装包分类", () => TestSpecialPackages(root));
             Run("依赖检测", () => TestDependencies(root));
             Run("锁一致性", () => TestLockConsistency(root));
             Run("Checks.Assemble 与 Drift", () => TestAssembleAndDrift(root));
@@ -668,6 +669,28 @@ namespace Dmm.Tests
             File.AppendAllText(Path.Combine(l.Payload(mod), "SamplePlugin.dll"), "tamper");
             List<Finding> after = Checks.Validate(l, profile);
             Check(HasFinding(after, "sha-mismatch", "error"), "篡改 store 载荷后 Validate 应报告 sha-mismatch：" + DescribeFindings(after));
+        }
+
+        private static void TestSpecialPackages(string root)
+        {
+            string c = NewCase(root, "special");
+            Layout l = NewLayout(c);
+            void Reject(string path, string reason)
+            {
+                try { Packages.Inspect(l, path); }
+                catch (InvalidOperationException ex) when (ex.Message.Contains(reason, StringComparison.Ordinal)) { return; }
+                throw new Exception("Expected a package warning for " + reason);
+            }
+            var game = Directory.CreateDirectory(Path.Combine(c, "game-copy")).FullName;
+            Check(GameOverhaul.Detect(game) == "unrecognized", "Missing files must not identify RN");
+            var rootFiles = Directory.CreateDirectory(Path.Combine(c, "root-files")).FullName;
+            File.WriteAllText(Path.Combine(rootFiles, "Assembly-CSharp.dll"), "test");
+            File.WriteAllText(Path.Combine(rootFiles, "Resources.assets"), "test");
+            Reject(rootFiles, "overhaul");
+            var preloader = Path.Combine(c, "preloader");
+            var dir = Directory.CreateDirectory(Path.Combine(preloader, "BepInEx", "patchers"));
+            File.WriteAllText(Path.Combine(dir.FullName, "StartupProfiler.dll"), "test");
+            Reject(preloader, "Preloader");
         }
 
         private static void TestConflicts(string root)

@@ -362,6 +362,11 @@ public static class Checks
             foreach (var kv in dllOwners.Where(x => x.Value.Count > 1).OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
                 findings.Add(Error("duplicate-dll", $"启用的模组存在大小写不敏感的同名 DLL 基名 {kv.Key}：{string.Join("，", kv.Value)}"));
 
+            // Check actual assembly metadata even when the package has a custom display ID.
+            if (guidOwners.ContainsKey(NormalizeGuid(Manager.DmfAdapterId)) &&
+                guidOwners.ContainsKey(NormalizeGuid("com.darkwoodmp.coop")))
+                findings.Add(Error("multiple-network-owners", "DMF 与 DarkwoodMP 请分整合包启用。 Use separate profiles for DMF and DarkwoodMP."));
+
             foreach (var kv in guidOwners.Where(x => x.Value.Count > 1).OrderBy(x => x.Key, StringComparer.Ordinal))
                 findings.Add(Error("duplicate-guid", $"启用的模组存在重复插件 GUID {kv.Key}：{string.Join("，", kv.Value)}"));
         }

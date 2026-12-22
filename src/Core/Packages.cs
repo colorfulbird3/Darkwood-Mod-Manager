@@ -236,9 +236,17 @@ public static class Packages
                 baseRootParts = Array.Empty<string>();
             }
 
+            if (File.Exists(Path.Combine(contentRoot, "Assembly-CSharp.dll")) &&
+                File.Exists(Path.Combine(contentRoot, "resources.assets")))
+                throw new InvalidOperationException("这是游戏本体替换包，需使用独立游戏目录，不能导入 plugins。 Install the overhaul in a separate game copy, then select it in DMM.");
+
             var selected = SelectPayloadFiles(baseDir, kind, baseRootParts, manifestPath);
             if (kind != "root" && !dmfInstallerLayout)
                 IncludeResources(selected, resourceRoot, baseDir);
+            if (!selected.Any(x => x.Rel.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) &&
+                (Directory.Exists(Path.Combine(contentRoot, "BepInEx", "patchers")) ||
+                 Directory.Exists(Path.Combine(contentRoot, "patchers"))))
+                throw new InvalidOperationException("这是 BepInEx 预加载补丁，不能作为整合包插件切换。 Preloader patchers are separate from profile plugins.");
             if (selected.Count == 0) throw new InvalidOperationException("未找到可导入的插件文件");
             if (!selected.Any(x => x.Rel.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException("未找到可导入的插件 DLL");

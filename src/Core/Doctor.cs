@@ -256,6 +256,16 @@ public static class Doctor
         string driftPluginsDir = "";
         if (gameOk)
         {
+            try
+            {
+                if (GameOverhaul.Detect(game) == "RN-1.1g")
+                    findings.Add(new Finding("ok", "game.rn", "重现的噩梦 1.1g 已识别。联机双方须安装相同版本。 Reoccurring Nightmare 1.1g must match on both sides."));
+            }
+            catch (Exception ex)
+            {
+                findings.Add(new Finding("error", "game.content", ex.Message));
+            }
+
             string bepInExDir = Path.Combine(game, "BepInEx");
             try { Fs.Guard(bepInExDir); }
             catch (Exception ex)
