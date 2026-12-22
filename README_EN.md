@@ -12,7 +12,7 @@ DMM manages BepInEx plugins for Darkwood on Windows. Keep separate solo and co-o
 
 DMM 可独立使用。需要合作联机时可另装 DMF。DMM works on its own. Install DMF separately for co-op.
 
-[Download v0.1.1 (Windows x64)](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.1/Darkwood-Mod-Manager-v0.1.1-win-x64.zip) · [简体中文](README.md) · [Compatibility](docs/compatibility.md#compatibility)
+[Download v0.1.2 (Windows x64)](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.2/Darkwood-Mod-Manager-v0.1.2-win-x64.zip) · [简体中文](README.md) · [Compatibility](docs/compatibility.md#compatibility)
 
 The desktop interface is in Simplified Chinese.
 

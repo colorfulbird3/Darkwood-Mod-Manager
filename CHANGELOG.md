@@ -1,5 +1,19 @@
 # 更新记录
 
+## [v0.1.2](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/tag/v0.1.2)
+
+作者 / Author · colorfulbird3
+
+- 诊断和启动时检查 Reoccurring Nightmare 的游戏程序集与资源文件是否配套。大型改版需单独安装。
+- 导入时提示区分普通插件、游戏文件替换和预加载补丁。
+- 防止在同一整合包内同时启用 DMF 和 DarkwoodMP。请为两者分别建立整合包。
+
+## English
+
+- Doctor and launch checks now verify that Reoccurring Nightmare game assemblies and resources match. Install the overhaul separately.
+- Import warnings distinguish regular plugins from game file replacements and preloader patches.
+- DMM blocks DMF and DarkwoodMP from running together. Use a separate profile for each.
+
 ## [v0.1.1](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/tag/v0.1.1)
 
 - 在设置页的 Language 中选择中文或 English，重启后保留选择。 / Open Settings (设置) → Language to switch between Chinese and English. DMM remembers your choice.

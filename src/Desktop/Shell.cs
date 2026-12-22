@@ -804,7 +804,7 @@ public sealed partial class MainWindow : Window
         {
             // 使用回退版本号。
         }
-        return "0.1.1";
+        return "0.1.2";
     }
 
     private Border ShellBuildFeedbackBar()

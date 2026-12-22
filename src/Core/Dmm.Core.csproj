@@ -8,6 +8,6 @@
     <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
     <AssemblyName>Dmm.Core</AssemblyName>
     <OutputType>Library</OutputType>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
   </PropertyGroup>
 </Project>
