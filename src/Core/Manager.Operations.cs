@@ -96,7 +96,9 @@ public sealed partial class Manager
         return Locked<Preview>(() => Packages.Inspect(L, source));
     }
 
-    public void Install(Preview draft, bool enabled = true)
+    public void Install(Preview draft, bool enabled = true) => InstallForProfile(draft, enabled, null);
+
+    internal void InstallForProfile(Preview draft, bool enabled, string? expected)
     {
         if (draft is null) throw new InvalidOperationException("预览草稿不能为空。");
         if (draft.Mod is null) throw new InvalidOperationException("预览草稿缺少模组元数据。");
@@ -104,6 +106,7 @@ public sealed partial class Manager
         {
             Ready();
             Profile active = OpsRequireActiveProfile();
+            if(expected!=null && active.Name!=expected) throw new InvalidOperationException("整合包已切换 / Playset changed.");
             Mod wanted = draft.Mod;
             string wantedId = wanted.Id ?? "";
             string wantedName = wanted.Name ?? "";

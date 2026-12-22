@@ -72,6 +72,33 @@ public static class Market
         throw new HttpRequestException("Too many redirects.");
     }
 
+    public static async Task<string[]> FindProjectsAsync(CancellationToken token)
+    {
+        const string endpoint="https://api.github.com/search/repositories?q=darkwood+in:name+language:C%23+fork:false&per_page=100";
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        using var response=await Request(new Uri(endpoint),timeout.Token).ConfigureAwait(false);
+        await using var input=await response.Content.ReadAsStreamAsync(timeout.Token);
+        using var buffer=new MemoryStream();
+        await Transfer(input,buffer,4*1024*1024,null,timeout.Token);
+        using var result=JsonDocument.Parse(buffer.ToArray());
+        var projects=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach(var row in result.RootElement.GetProperty("items").EnumerateArray())
+        {
+            string name=row.GetProperty("full_name").GetString()??"";
+            string about=row.GetProperty("description").GetString()??"";
+            if(!System.Text.RegularExpressions.Regex.IsMatch(name,@"^[a-zA-Z0-9-]+/[a-zA-Z0-9][a-zA-Z0-9._-]*$") ||
+               Items.Any(x=>x.Repository.Equals(name,StringComparison.OrdinalIgnoreCase)) ||
+               row.GetProperty("disabled").GetBoolean())continue;
+            var keywords=(name+" "+about).ToLowerInvariant();
+            if(!new[]{"bepinex","mod for darkwood","modding","co-op","multiplayer","save file editor","inventory resizer"}.Any(keywords.Contains)
+                || new[]{"trainer","hack","cheats","crack"}.Any(keywords.Contains))continue;
+            projects.Add(name);
+        }
+        return projects.OrderBy(x=>x).ToArray();
+    }
+
+
     // Remote metadata is for display only. It never grants permission to install a new binary.
     public static async Task<MarketRelease> LatestAsync(Listing item, CancellationToken token)
     {

@@ -198,6 +198,7 @@ public sealed partial class MainWindow
         var nodes = new List<UIElement>();
         nodes.Add(Txt(L("安全体检与设置", "Settings"), 26));
         nodes.Add(LanguagePicker());
+        nodes.Add(AccountCard());
         nodes.Add(SafetyLabel(L("在这里填写游戏和存档文件夹、开始管理游戏，也可以修复游戏组件或设置联机。会改动文件的操作都会先检查并备份，游戏运行时不能执行。", "Set up Darkwood, repair components or configure multiplayer. Exit the game before making file changes."), 13, "#A9AFB8"));
         if (!string.IsNullOrWhiteSpace(_safetySettingsNotice))
             nodes.Add(SafetyNoticeCard(_safetySettingsNotice!, true));

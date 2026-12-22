@@ -40,6 +40,7 @@ public sealed partial class MainWindow
 
     private UIElement MarketPage()
     {
+        if(discoverMode)return DiscoveryPage();
         var target = M.S.Active;
         if (selectionProfile != target) { marketSelection.Clear(); selectionProfile=target; }
         var installed = M.S.Managed ? M.Current()?.Mods ?? new List<Mod>() : new List<Mod>();
@@ -69,7 +70,8 @@ public sealed partial class MainWindow
                 MarketStart(target,Market.ReadPlan(File.ReadAllText(path)));
             }),Btn(L("切换整合包","Playsets"),()=>ShowPage("profiles")));
         content.Children.Add(Stack(Row(Txt(L("搜索","Search"),15),search,sort,sync,count),filters,actions,online,results));
-        var root=Stack(heading,Txt(L("GitHub 版本经 SHA-256 校验后安装。N 网项目请在原站下载，再选择 ZIP 校验。","GitHub packages are verified before installation. For Nexus, download on site and select the ZIP."),13,"#BAC6BD"),taskPanel,content);
+        heading.Children.Add(ShellActionBtn(L("发现模组 · Nexus Mods","Discover · Nexus Mods"),()=>{discoverMode=true;ShowPage("market");},true));
+        var root=Stack(heading,Txt(L("精选直装包按 SHA-256 校验。点击“发现模组”同步 N 网目录并连接账号。","Featured downloads are hash-verified. Open Discover to sync Nexus Mods and connect your account."),13,"#BAC6BD"),taskPanel,content);
         if(!M.S.Managed) root.Children.Insert(2,Btn(L("在设置中开始管理游戏","Set up game in Settings"),()=>ShowPage("settings"),true));
 
         void UpdateQueue()
@@ -122,7 +124,7 @@ public sealed partial class MainWindow
         {
             results.Children.Clear();
             filters.Children.Clear();
-            var labels=new[]{L("全部","All"),"GitHub","Nexus Mods",L("联机","Co-op"),L("已安装","Installed"),L("可更新","Updates"),L("整合包","Packs")};
+            var labels=new[]{L("全部","All"),"GitHub",L("本地 ZIP","Local ZIP"),L("联机","Co-op"),L("已安装","Installed"),L("可更新","Updates"),L("整合包","Packs")};
             for(int i=0;i<labels.Length;i++){
                 int ix=i;
                 filters.Children.Add(ShellActionBtn(labels[i],()=>{marketFilter=ix;Render();},marketFilter==ix));

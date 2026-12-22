@@ -6,12 +6,15 @@ colorfulbird3 · Windows x64
 1. 打开“模组市场”，按名称、作者、ID 或功能搜索。点“下载安装”会直接启用到当前包，换版也会替换当前包里的同一插件。可在整合包历史中回滚。
 2. 用“加入多选”或“整合包”安装组合。下载及校验全部成功后才会切换游戏插件。失败时已验证的文件可能保留在 MOD 库。开始写入时请不要强行退出。
 3. “刷新发布信息”从 GitHub 获取上游版本、下载数和时间。查询失败仍可用内置目录。“可更新”只比较目录内的版本。新上游版本需要审核并加入目录后才能直装。
-4. Nexus 项目需在原站完成授权和下载，再选择原始 ZIP 校验导入。重打包或不同版本会被拒绝。未收录的模组可以从首页手动导入。
+4. 点击“发现模组”同步 Nexus Mods 的 Darkwood 公开目录。无需登录即可浏览，缓存保留在管理器目录，四小时后进入页面自动尝试刷新。可随时手动同步。“其他来源”提供 GitHub 搜索和 Mod DB 入口，未验证的外部项目不能直接安装。
+   本地授权：设置 → Nexus Mods → 连接账号 → 打开 Nexus API 设置。在官网生成个人 API Key，仅在 DMM 本地输入框内粘贴。不要输入登录密码或将密钥发给任何人。密钥只在进程内使用，断开或关闭后需重新连接。可在官网撤销。
+   Premium：选择文件后请求直链。普通账号：使用官网 Mod manager download 生成的同账号、同文件、未过期的 nxm:// 链接，在对应输入框粘贴。不会修改系统的 NXM 默认应用。没有可复制的链接时请手动下载。
+   文件保存在管理器的 NexusDownloads 文件夹。下载支持 ZIP、7z、RAR（最大 1 GiB）。ZIP 可在下载后经预览确认安装，其他格式及替换游戏文件的项目请按作者说明处理。Nexus 动态文件不具备精选目录的固定哈希保证，下载不等于安装或安全认证。
 5. 导出清单仅含已启用且原始 ZIP 校验通过的 GitHub 目录项目及版本。导入为合并，不删除其他模组，不传输配置、存档或账号信息。
 6. DMF 与 DarkwoodMP 使用不同整合包。DMF 与 Forest Order 默认都用 F6，首次启动后退出游戏，在当前配置的 dw.forestorder.backpack.cfg 修改 SortKey。联机双方须自行核对模组、配置及版本。
 7. 市场不安装预加载补丁、游戏本体替换或整合包共用翻译。自带 BepInEx 用于首次设置。第三方模组由原作者提供，哈希校验只能验证文件一致性。
 
 Extract to a separate folder and keep the BepInEx ZIP beside the executable. Exit the game, back up saves, confirm your game path in Settings and switch to a test playset.
 Market installs verified GitHub packages into the active playset. Use Select for a batch or Packs for a preset. Switch versions with the dropdown or restore a backup in Playsets. Release lookup is optional. Updates compare approved catalog versions only.
-For Nexus, download the listed version on the author's site and select the original ZIP. Shared lists contain supported GitHub IDs and versions only. Import merges selections without deleting unrelated mods or sharing saves or settings.
+Discover syncs the public Darkwood catalog from Nexus Mods and caches it locally. To connect for local testing, open Settings → Nexus Mods, generate a personal API key on Nexus and paste it only into DMM. Do not enter a password. Disconnect or quit to clear the session. Premium users can request a direct download. Free users need a matching unexpired nxm:// link from the website. If unavailable, download manually. DMM does not claim the system NXM handler. ZIP, 7z and RAR files up to 1 GiB are saved under NexusDownloads. Review trusted ZIPs before installing. Dynamic entries are not hash-pinned like featured packages. Shared lists contain supported GitHub IDs and versions only. Import merges selections without deleting unrelated mods or sharing saves or settings.
 Keep DMF and DarkwoodMP separate. With DMF, rebind Forest Order's SortKey from F6 after the first launch. Shared patchers, game overhauls and translations are not installed by Market. Hash checks verify file identity only.

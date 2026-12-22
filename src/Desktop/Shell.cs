@@ -189,6 +189,7 @@ public sealed partial class MainWindow : Window
 
         Content = ShellBuildRoot();
         Closing += ShellOnClosing;
+        Closed += (_,__)=>nexus.Dispose();
         RefreshView();
     }
 
