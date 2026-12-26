@@ -6,6 +6,39 @@ using System.IO.Compression;
 
 string root=Path.Combine(Path.GetFullPath(args[0]),"nexus-test-"+Guid.NewGuid().ToString("N"));
 var fixture=Path.GetFullPath(args[1]);
+var downloads=Directory.CreateDirectory(Path.Combine(root,"browser")).FullName;
+var expected=new NexusAsset(19,82,"QOLSprint-19-1-1723696753.zip","1","MAIN",new FileInfo(fixture).Length);
+File.Copy(fixture,Path.Combine(downloads,expected.Name));
+var watch=new BrowserDownload(downloads,expected);
+Check(watch.Page.EndsWith("19?tab=files&file_id=82"),"file link");
+var inbox=new Manager(Path.Combine(root,"browser-home"));
+using(var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(15))){
+    var waiting=watch.WaitAsync(inbox.L.Root,timeout.Token);
+    File.Copy(fixture,Path.Combine(downloads,"different.zip"));
+    File.Copy(fixture,Path.Combine(downloads,expected.Name+".crdownload"));
+    var next=Path.Combine(downloads,expected.Name.Replace(".zip"," (2).zip"));
+    using(var write=File.Open(next,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+        write.WriteByte(1);write.Flush();
+        await Task.Delay(1900);
+        Check(!waiting.IsCompleted,"ignore unrelated files and partial copies");
+        write.SetLength(0);write.Position=0;write.Write(File.ReadAllBytes(fixture));write.Flush();
+        await Task.Delay(1950);
+        Check(!waiting.IsCompleted,"locked file");
+    }
+    var received=await waiting;
+    Check(File.Exists(next)&&Fs.Hash(received)==Fs.Hash(fixture),"browser handoff");
+    Check(inbox.AddDownloadToLibrary(received)?.Id=="QOLSprint"&&inbox.LibraryItems().Count==1&&!inbox.S.Managed,"library only");
+}
+await Reject(()=>new BrowserDownload(downloads,expected).WaitAsync(inbox.L.Root,new CancellationToken(true)));
+await Reject(()=>Task.Run(()=>new BrowserDownload(downloads,expected with{Name="../escape.zip"})));
+var broken=new BrowserDownload(downloads,expected);
+File.WriteAllBytes(Path.Combine(downloads,expected.Name.Replace(".zip"," (3).zip")),new byte[expected.Bytes]);
+using(var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(8))){
+    try{await broken.WaitAsync(inbox.L.Root,deadline.Token);throw new Exception("corrupt accepted");}catch(InvalidDataException){}
+}
+Check(!Directory.EnumerateFiles(Path.Combine(inbox.L.Root,"NexusDownloads"),"*.part").Any(),"temp leak");
+Console.WriteLine("PASS browser download, duplicates, partial, locked, unrelated, cancellation, invalid names, broken ZIP, library only");
+
 var adapter=new TestService(File.ReadAllBytes(fixture));
 using var nexus=new NexusClient(adapter);
 void Check(bool ok,string msg){if(!ok)throw new Exception(msg);}

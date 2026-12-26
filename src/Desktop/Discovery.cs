@@ -134,7 +134,7 @@ public sealed partial class MainWindow
                 }
                 if(x.ModId!=52)
                     actions.Children.Insert(0,ShellActionBtn(nexus.Connected?L("选择文件","Choose file"):L("官网下载 ↗","Files ↗"),()=>{
-                        if(nexus.Connected) NexusFiles(x);
+                        if(nexus.Connected) _ = NexusFiles(x);
                         else OpenSite(x.Page+"?tab=files");
                     },true));
                 var exact=Market.Items.FirstOrDefault(v=>v.Url==x.Page);
@@ -242,11 +242,24 @@ public sealed partial class MainWindow
         win.ShowDialog();
     }
 
-    private void NexusFiles(NexusEntry x)
+    private async Task NexusFiles(NexusEntry x)
     {
         var win=ShellDialog("Nexus Mods",590,out var body);
         var files=new ComboBox{Height=38,MaxDropDownHeight=230};
+        var directory=Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders",
+            "{374DE290-123F-4565-9164-39C4925E467B}",null) as string;
+        directory=Environment.ExpandEnvironmentVariables(directory??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads"));
+        var location=Txt(directory,12,"#BAC8BE");
+        var choose=Btn(L("选择浏览器下载目录","Browser download folder"),()=>{
+            using var picker=new System.Windows.Forms.FolderBrowserDialog{SelectedPath=directory};
+            if(picker.ShowDialog()==System.Windows.Forms.DialogResult.OK)location.Text=directory=picker.SelectedPath;
+        });
         var ticket=new PasswordBox{MaxLength=4096,MinHeight=36,Padding=new Thickness(8)};
+        var useLink=new CheckBox{Content=L("使用已有 NXM 链接","Use an existing NXM link"),Foreground=Brushes.White};
+        ticket.Visibility=Visibility.Collapsed;
+        useLink.Checked+=(_,__)=>{ticket.Visibility=Visibility.Visible;choose.Visibility=location.Visibility=Visibility.Collapsed;};
+        useLink.Unchecked+=(_,__)=>{ticket.Clear();ticket.Visibility=Visibility.Collapsed;choose.Visibility=location.Visibility=Visibility.Visible;};
+        if(nexus.Premium)useLink.Visibility=choose.Visibility=location.Visibility=Visibility.Collapsed;
         var chosen=Txt("",12,"#BAC8BE");
         files.SelectionChanged+=(_,__)=>{if(files.SelectedItem is NexusAsset f)chosen.Text=$"#{f.ModId} / {f.FileId}  ·  "+f.Name;};
         var info=Txt(L("读取文件列表…","Loading files…"),13,"#E8B45A");
@@ -259,8 +272,8 @@ public sealed partial class MainWindow
         var open=Btn(L("官网文件页 ↗","Files on Nexus ↗"),()=>OpenSite(x.Page+"?tab=files"));
         body.Children.Add(Stack(Txt(x.Name,17),files,chosen,Txt(nexus.Premium?
             L("Premium · 直接下载选中的文件。","Premium · Download the selected file directly."):
-            L("普通账号 · 在原站点击 Mod manager download，复制对应文件的完整 nxm:// 链接并粘贴到下方。若网站不提供该链接，请手动下载。","Free account · Use Mod manager download on Nexus and paste the matching nxm:// link. If unavailable, use manual download."),14),
-            ticket,Txt(L("可识别的 ZIP 将加入 MOD 库，不会自动启用。","Supported ZIPs go to the library and remain inactive."),13),bar,info,Row(get,open,Btn(L("取消","Cancel"),()=>{cancel.Cancel();if(!busy)win.Close();}))));
+            L("点下载后，在 Nexus 选择 Slow download（慢速下载）。请保持此窗口打开，确认下方目录与浏览器一致。","Click Download, then Slow download on Nexus. Keep this window open and check the browser download folder below."),14),
+            choose,location,useLink,ticket,Txt(L("可识别的 ZIP 将加入 MOD 库，不会自动启用。","Supported ZIPs go to the library and remain inactive."),13),bar,info,Row(get,open,Btn(L("取消","Cancel"),()=>{cancel.Cancel();if(!busy)win.Close();}))));
         if(nexus.Premium)ticket.Visibility=Visibility.Collapsed;
         win.Closing+=(_,e)=>{cancel.Cancel();if(busy)e.Cancel=true;};
         win.Loaded+=async (_,__)=>{
@@ -269,7 +282,7 @@ public sealed partial class MainWindow
                 files.ItemsSource=rows;
                 if(rows.Length>0)files.SelectedIndex=0;
                 get.IsEnabled=rows.Length>0;
-                info.Text=rows.Length>0?L("仅保存文件。ZIP 可在下载后预览导入。","Save only. ZIPs can be reviewed after download."):L("暂无可用文件。","No available files.");
+                info.Text=rows.Length>0?L("请选择所需文件。","Select a file."):L("暂无可用文件。","No available files.");
             }catch(Exception e){info.Text=SafeNexusError(e);}
         };
         get.Click+=async (_,__)=>{
@@ -283,12 +296,27 @@ public sealed partial class MainWindow
                     if(p.Total>0)bar.Value=p.Bytes*100.0/p.Total.Value;
                     info.Text=$"{p.Bytes/1024:N0} KB";
                 });
+                if(!nexus.Premium && useLink.IsChecked!=true){
+                    choose.IsEnabled=useLink.IsEnabled=false;
+                    if(!Directory.Exists(directory)){info.Text=L("请选择有效的浏览器下载目录。","Choose your browser download folder.");return;}
+                    if(Path.GetExtension(file.Name).ToLowerInvariant() is not (".zip" or ".7z" or ".rar")){
+                        OpenSite(x.Page+"?tab=files");
+                        info.Text=L("此格式请在官网手动下载，不会自动运行。","Manual download only. Nothing will be executed.");
+                        return;
+                    }
+                    var watch=new BrowserDownload(directory,file);
+                    info.Text=L("等待浏览器下载，20 分钟后超时。取消只停止接收。","Waiting up to 20 minutes. Cancel stops monitoring only.");
+                    bar.IsIndeterminate=true;
+                    OpenSite(watch.Page);
+                    saved=await Task.Run(()=>watch.WaitAsync(M.L.Root,cancel.Token));
+                    return;
+                }
                 var task=nexus.DownloadAsync(file,ticket.Password,M.L.Root,progress,cancel.Token);
                 ticket.Clear();
                 saved=await task;
             }catch(Exception e){info.Text=SafeNexusError(e);}
             finally{
-                busy=false;get.IsEnabled=true;files.IsEnabled=true;
+                busy=false;get.IsEnabled=true;files.IsEnabled=true;choose.IsEnabled=useLink.IsEnabled=true;bar.IsIndeterminate=false;
                 if(saved!=null||cancel.IsCancellationRequested)win.Close();
             }
         };
@@ -297,7 +325,7 @@ public sealed partial class MainWindow
         if(saved==null)return;
         try
         {
-            var mod=M.AddDownloadToLibrary(saved);
+            var mod=await Task.Run(()=>M.AddDownloadToLibrary(saved));
             if(mod==null)
                 ShellSetFeedback(L("已下载，需手动处理。文件位置：","Manual setup required. Saved to ")+saved);
             else
