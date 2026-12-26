@@ -11,5 +11,5 @@
     <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup><EmbeddedResource Include='market.json' LogicalName='Dmm.market.json' /></ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include='Darkwood Mod Manager' /><InternalsVisibleTo Include='Nexus.Tests' /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include='Darkwood Mod Manager' /><InternalsVisibleTo Include='Nexus.Tests' /><InternalsVisibleTo Include='Dmm.Tests' /><InternalsVisibleTo Include='DesktopSmoke' /></ItemGroup>
 </Project>

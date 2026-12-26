@@ -2,6 +2,13 @@
   {
     "Name": "Darkwood Multiplayer Framework",
     "Id": "com.darkwood.multiplayer.framework.rebuilt.adapter",
+    "Version": "0.8.9.4-pre.8",
+    "Url": "https://github.com/colorfulbird3/Darkwood-Multiplayer-framework/releases/download/v0.8.9.4-pre.8/Darkwood-MP-Installer-v0.8.9.4-pre.8.zip",
+    "Sha256": "A46AEEEE6855541B8F21A9E4D5AA19378FF2987120B8740A76F741A86F1B09A4"
+  },
+  {
+    "Name": "Darkwood Multiplayer Framework",
+    "Id": "com.darkwood.multiplayer.framework.rebuilt.adapter",
     "Version": "0.8.9.4-pre.7",
     "Url": "https://github.com/colorfulbird3/Darkwood-Multiplayer-framework/releases/download/v0.8.9.4-pre.7/Darkwood-MP-Installer-v0.8.9.4-pre.7.zip",
     "Sha256": "1F7800C87B75D0121A4DDB5C4530F95421629AD1CDFCCFEEA5869089043B910E"

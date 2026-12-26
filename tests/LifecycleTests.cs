@@ -46,6 +46,87 @@ public static class LifecycleTests
 
         Fixture fx = BuildFixture(uniqueRoot, fakeBase);
 
+        if (Environment.GetEnvironmentVariable("DMM_TEST_DMF_BASE") is string baseZip &&
+            Environment.GetEnvironmentVariable("DMM_TEST_DMF6") is string zip6)
+            Layer("manual-dmf", () =>
+            {
+                var t = BuildFixture(Path.Combine(uniqueRoot, "manual-dmf"), fakeBase);
+                t.M.Configure(t.Game, t.Saves, true);
+                t.M.Adopt("Default");
+                t.M.Install(t.M.Preview(baseZip));
+                var newer = t.M.Preview(zip6);
+                string src = Path.Combine(newer.Folder, "payload");
+                void CopyUpdate()
+                {
+                    foreach (var file in Directory.GetFiles(src))
+                        File.Copy(file, Path.Combine(t.GamePlugins, Path.GetFileName(file)), true);
+                }
+                CopyUpdate();
+                var before = t.M.Inspect();
+                var detected = before.Single(x => x.Code == "dmf.manual");
+                Check(detected.DetectedDmfVersion == "0.8.9.4-pre.6", "detect pre.6");
+                Check(!before.Any(x => x.Code == "tampered"), "group verified update");
+                foreach (string name in new[] { "Telepathy.dll", "DarkwoodMultiplayerFramework.Core.dll" })
+                {
+                    File.AppendAllText(Path.Combine(t.GamePlugins, name), "changed");
+                    var invalid = t.M.Inspect();
+                    Check(invalid.Any(x => x.Code == "tampered") && !invalid.Any(x => x.Code == "dmf.manual"), name);
+                    bool blocked = false;
+                    try { t.M.SyncManualDmf("Default", detected); }
+                    catch (InvalidOperationException) { blocked = true; }
+                    Check(blocked, "stale approval");
+                    CopyUpdate();
+                }
+                string core = Path.Combine(t.GamePlugins, "DarkwoodMultiplayerFramework.Core.dll");
+                File.Delete(core);
+                Check(t.M.Inspect().Any(x => x.Code == "missing-file"), "missing DMF component");
+                CopyUpdate();
+                string extra = Path.Combine(t.GamePlugins, "Unexpected.dll");
+                File.Copy(fakeBase, extra);
+                Check(t.M.Inspect().Any(x => x.Code == "extra-dll"), "extra DLL remains blocked");
+                File.Delete(extra);
+                t.M.SyncManualDmf("Default", detected);
+                var after = t.M.Inspect();
+                Check(!after.Any(x => x.Level == "error"), string.Join("; ", after.Where(x => x.Level == "error")));
+                Check(t.M.LibraryItems().Count(x => x.Id == Manager.DmfAdapterId) == 2, "preserve both versions");
+            });
+        foreach(bool copy in new[]{true,false})
+        {
+            Layer(copy?"tools-copy":"tools-link",()=>{
+                var t=BuildFixture(Path.Combine(uniqueRoot,copy?"toolsCopy":"toolsLink"),fakeBase);
+                t.M.Configure(t.Game,t.Saves,copy);
+                t.M.Adopt("Tools");
+                string config="legacy.cfg";
+                var old=t.M.OpenConfig(config);
+                string text="[General]\nSortKey = F6\n# private-123\n";
+                var backup=t.M.SaveConfig(old,text);
+                Check(File.ReadAllText(backup)==old.Text,"saved original");
+                Check(t.M.OpenConfig(config).Text==text,"config persisted");
+                void Reject(Action fn){
+                    try{fn();}catch(Exception){Check(true,"rejected");return;}
+                    Check(false,"expected rejection");
+                }
+                Reject(()=>t.M.SaveConfig(old,"a=b"));
+                Reject(()=>t.M.OpenConfig("../legacy.cfg"));
+                Reject(()=>t.M.SaveConfig(t.M.OpenConfig(config),"[Missing"));
+                var first=t.M.PeerSnapshot();
+                var json=JsonSerializer.Serialize(first);
+                Check(!json.Contains("private-123")&&!json.Contains(t.Game),"no config contents or game path");
+                Check(Manager.ComparePeers(first,JsonSerializer.Deserialize<PeerReport>(json)!).Length==0,"no differences");
+                t.M.SaveConfig(t.M.OpenConfig(config),text.Replace("F6","F7"));
+                Check(Manager.ComparePeers(first,t.M.PeerSnapshot()).Single().Local!.Kind=="config","changed cfg");
+                Reject(()=>Manager.ComparePeers(first,new PeerReport(1,first.Items.Concat(first.Items).ToArray())));
+                var mods=first.Items.Single(x=>x.Kind=="mod");
+                var peer=new PeerReport(1,new[]{mods with { Version="other" }});
+                var diff=Manager.ComparePeers(first,peer);
+                Check(diff.Any(x=>x.Local==mods&&x.Remote?.Version=="other")&&diff.Any(x=>x.Remote==null),"version and missing files");
+                var ids=new[]{Manager.DmfAdapterId,"dw.forestorder.backpack"};
+                Check(Manager.KeyConflicts(ids,Array.Empty<(string,string)>()).Single().Key=="F6","known default");
+                Check(!Manager.KeyConflicts(ids,new[]{("dw.forestorder.backpack.cfg","SortKey = F7")}).Any(),"custom key");
+                Check(Manager.KeyConflicts(new[]{"a","b"},new[]{("a.cfg","Key = F6 + LeftShift"),("b.cfg","Shortcut = leftshift + F6")}).Length==1,"normalized shortcut");
+            });
+        }
+
         Layer("baseline", () => BaselineLayer(fx));
         Layer("adopt-ordinary-directory", () => AdoptLayer(fx));
         Layer("config-preservation-link", () => ConfigLinkLayer(fx));

@@ -65,7 +65,7 @@ public sealed partial class MainWindow
         var sort = new ComboBox { ItemsSource=new[]{L("推荐顺序","Featured"),L("发布日期","Release date"),L("发布下载量","Release downloads"),L("名称","Name")}, SelectedIndex=marketSort, Height=36, MinWidth=110 };
         var heading = Row(Txt(L("模组市场","Mod Market"),25,"#F5EFE2"),
             ShellPill(M.S.Managed ? L("当前整合包  ","Active playset  ")+target : L("仅浏览","Browse only"),"#DDE7DE","#1B2A22","#355043"));
-        var actions = Row(queue, Btn(L("导出清单","Export list"),()=>ExportMarket(installed)),
+        var actions = Row(queue, Btn(L("下载管理","Downloads"),DownloadHistory), Btn(L("导出清单","Export list"),()=>ExportMarket(installed)),
             Btn(L("导入清单","Import list"),()=>{
                 var path=Pick("DMM (*.json)|*.json");
                 if(path==null) return;
@@ -97,6 +97,8 @@ public sealed partial class MainWindow
         {
             using var job=new CancellationTokenSource();
             marketJob=job;
+            bool success=false;
+            var meter=new SpeedMeter();
             taskPanel.Visibility=Visibility.Visible;
             content.IsEnabled=false;
             _shellNavPanel.IsEnabled=false;
@@ -107,9 +109,10 @@ public sealed partial class MainWindow
                 var reporter=new Progress<MarketProgress>(p=>{
                     progress.IsIndeterminate=!p.Total.HasValue;
                     if(p.Total>0) progress.Value=p.Bytes*100.0/p.Total.Value;
-                    status.Text=$"{p.Name}    {p.Bytes/1024:N0} KB   "+(p.Bytes==p.Total?L("校验并安装中…","Verifying and installing…"):"");
+                    status.Text=meter.Show(p)+"   "+(p.Bytes==p.Total?L("校验并安装中…","Verifying and installing…"):"");
                 });
                 await Task.Run(()=>M.InstallMarketAsync(target,entries,job.Token,reporter,local));
+                success=true;
                 foreach(var x in entries)marketSelection.Remove(x.Key);
                 ShellSetFeedback(L("已安装并启用至 ","Installed and enabled in ")+target+" · "+string.Join(", ",entries.Select(x=>x.Name)),"success");
             }
@@ -118,6 +121,7 @@ public sealed partial class MainWindow
             finally
             {
                 marketJob=null;
+                LogDownload(string.Join(", ",entries.Select(x=>x.Name+" "+x.Version)),"install",success,job.IsCancellationRequested,0,entries.Select(x=>x.Key).ToArray());
                 _shellNavPanel.IsEnabled=true;
                 RefreshView();
             }
@@ -228,6 +232,16 @@ public sealed partial class MainWindow
         sort.SelectionChanged+=(_,__)=>{marketSort=sort.SelectedIndex;Render();if(marketSort is 1 or 2 && releases.Count==0)_=Sync();};
         search.TextChanged+=(_,__)=>{marketQuery=search.Text;Render();};
         Render();
+        if(retrySelection is {} pending)
+        {
+            retrySelection=null;
+            root.Loaded+=Retry;
+            void Retry(object sender,RoutedEventArgs e)
+            {
+                root.Loaded-=Retry;
+                if(marketJob==null && target==M.S.Active)_=InstallSelection(pending.Entries,pending.Source);
+            }
+        }
         return root;
     }
 

@@ -399,6 +399,19 @@ public static class Fs
         }
     }
 
+    // Same framing and ordering as Tree, using the already checked flat file list.
+    internal static string FlatDigest(Dictionary<string,string> files)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var pair in files.OrderBy(x => x.Key, StringComparer.Ordinal))
+        {
+            AppendFramedField(hash, new byte[] { 2 });
+            AppendFramedField(hash, Encoding.UTF8.GetBytes(pair.Key));
+            AppendFramedField(hash, Convert.FromHexString(pair.Value));
+        }
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+    }
+
     public static void Log(Layout l, string text)
     {
         try

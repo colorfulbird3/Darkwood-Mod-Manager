@@ -188,6 +188,7 @@ public sealed partial class MainWindow : Window
         _shellGuideCopy = M.S.ForceCopy;
 
         Content = ShellBuildRoot();
+        EnableModDrops();
         Closing += ShellOnClosing;
         Closed += (_,__)=>nexus.Dispose();
         RefreshView();
@@ -607,7 +608,7 @@ public sealed partial class MainWindow : Window
         });
         brand.Children.Add(new TextBlock
         {
-            Text = L("深林 · 本地模组管理器", "Local mod manager"),
+            Text = L("阴暗深林 · 本地模组管理器", "Local mod manager"),
             FontSize = 11.5,
             Foreground = ShellBrush("#93A398")
         });
@@ -676,33 +677,17 @@ public sealed partial class MainWindow : Window
         return side;
     }
 
-    private static Canvas ShellBrandMark()
+    private static Image ShellBrandMark()
     {
-        var canvas = new Canvas { Width = 104, Height = 58, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 4) };
-        var glow = new ShapeEllipse { Width = 46, Height = 46, Fill = ShellMoonGlow(), Opacity = 0.85 };
-        Canvas.SetLeft(glow, 42); Canvas.SetTop(glow, 0); canvas.Children.Add(glow);
-        var moon = new ShapeEllipse { Width = 24, Height = 24, Fill = ShellBrush("#F2E4BB") };
-        Canvas.SetLeft(moon, 55); Canvas.SetTop(moon, 8); canvas.Children.Add(moon);
-        var carve = new ShapeEllipse { Width = 21, Height = 21, Fill = ShellBrush("#0B1310") };
-        Canvas.SetLeft(carve, 63); Canvas.SetTop(carve, 3); canvas.Children.Add(carve);
-        var star1 = new ShapeEllipse { Width = 3, Height = 3, Fill = ShellBrush("#F1D79A") };
-        Canvas.SetLeft(star1, 94); Canvas.SetTop(star1, 18); canvas.Children.Add(star1);
-        var star2 = new ShapeEllipse { Width = 2, Height = 2, Fill = ShellBrush("#D7E6DA"), Opacity = 0.7 };
-        Canvas.SetLeft(star2, 37); Canvas.SetTop(star2, 7); canvas.Children.Add(star2);
-        var star3 = new ShapeEllipse { Width = 2, Height = 2, Fill = ShellBrush("#D7E6DA"), Opacity = 0.55 };
-        Canvas.SetLeft(star3, 86); Canvas.SetTop(star3, 34); canvas.Children.Add(star3);
-
-        ShellAddPine(canvas, 16, 55, 26, "#2B5745");
-        ShellAddPine(canvas, 30, 55, 40, "#38705A");
-        ShellAddPine(canvas, 44, 55, 32, "#2F604D");
-        ShellAddPine(canvas, 61, 55, 22, "#28503F");
-        ShellAddPine(canvas, 74, 55, 38, "#3A745D");
-        ShellAddPine(canvas, 91, 55, 24, "#2B5745");
-        var mist = new ShapeEllipse { Width = 94, Height = 11, Fill = ShellBrush("#BBD6C6"), Opacity = 0.13 };
-        Canvas.SetLeft(mist, 4); Canvas.SetTop(mist, 46); canvas.Children.Add(mist);
-        var ground = new ShapeRectangle { Width = 98, Height = 2, RadiusX = 1, RadiusY = 1, Fill = ShellBrush("#1D3A2E") };
-        Canvas.SetLeft(ground, 2); Canvas.SetTop(ground, 55); canvas.Children.Add(ground);
-        return canvas;
+        var mark = new Image
+        {
+            Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Darkwood Mod Manager;component/Assets/Dmm.png")),
+            Width = 58, Height = 58,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 0, 0, 4)
+        };
+        RenderOptions.SetBitmapScalingMode(mark, BitmapScalingMode.HighQuality);
+        return mark;
     }
 
     private Button ShellBuildNavButton(string key, string label)
@@ -1662,6 +1647,7 @@ public sealed partial class MainWindow : Window
             return page;
         }
         page.Children.Add(ShellQuickActionsCard());
+        page.Children.Add(ToolsCard());
         if (errors > 0 || warnings > 0 || !string.IsNullOrWhiteSpace(M.S.LastError) || !string.IsNullOrWhiteSpace(_shellNoticeError))
         {
             Border safetyCard = Card(ShellSafetySummary(M.S.Managed, errors, warnings, oks, findings));
@@ -1906,7 +1892,7 @@ public sealed partial class MainWindow : Window
     private Border ShellQuickActionsCard()
     {
         var panel = new StackPanel();
-        panel.Children.Add(ShellCardHeader(L("添加模组", "Add mods"), L("下载的 ZIP 直接选，解压过就选文件夹。确认后会加入当前整合包。", "Select a ZIP or an extracted mod folder.")));
+        panel.Children.Add(ShellCardHeader(L("添加模组", "Add mods"), L("拖入一个 ZIP 或模组文件夹，预览后再确认安装。", "Drop a ZIP or mod folder here to preview before installing.")));
         var row = new WrapPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(ShellActionBtn(L("选择 ZIP 文件", "Select ZIP"), () => ImportMod(true), false));
         row.Children.Add(ShellActionBtn(L("选择文件夹", "Select folder"), () => ImportMod(false), false));
@@ -2032,6 +2018,18 @@ public sealed partial class MainWindow : Window
         TextBlock stats = Txt(L("需处理 ", "Errors: ") + errors + L(" · 留意 ", " · Warnings: ") + warnings + L(" · 正常 ", " · Passed: ") + oks, 12, "#97A79B");
         stats.Margin = new Thickness(0, 0, 0, 10);
         panel.Children.Add(stats);
+        var manual = findings.Find(f => f.Code == "dmf.manual");
+        if (manual != null && errors == 1 && warnings == 0)
+        {
+            string profile = M.S.Active;
+            panel.Children.Add(Btn(L("同步 DMF 版本", "Sync DMF version"), () =>
+            {
+                if (Confirm(Diagnostic(manual.Message) + "\n" + L(
+                    "将已核验的文件导入模组库并重新部署当前整合包，更新版本锁。原版本保留在库中。",
+                    "Import the verified files, redeploy the active playset and update its lock. The previous version stays in your library.")))
+                    Run(() => M.SyncManualDmf(profile, manual), L("DMF 版本已同步", "DMF version synced"));
+            }));
+        }
 
         string lastError = M.S.LastError ?? "";
         if (!string.IsNullOrWhiteSpace(lastError))

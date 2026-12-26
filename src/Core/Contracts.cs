@@ -29,7 +29,7 @@ public sealed class Profile {
  public List<Mod> Mods {get;set;}=new();
 }
 public sealed record PluginInfo(string Guid,string Name,string Version);
-public sealed record Finding(string Level,string Code,string Message); // error | warning | ok
+public sealed record Finding(string Level,string Code,string Message) { internal string? DetectedDmfVersion { get; init; } }
 public sealed record Snapshot(string Id,string Reason,DateTime CreatedUtc,int Count,long Bytes);
 public sealed record Preview(string Source, string Folder, Mod Mod, string[] Files, bool NeedsMapping, string Hint);
 public sealed record ProfileBackup(string Id,string Name,DateTime CreatedUtc);

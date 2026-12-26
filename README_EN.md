@@ -12,7 +12,14 @@ DMM manages BepInEx plugins for Darkwood on Windows. Keep separate solo and co-o
 
 DMM 可独立使用。需要合作联机时可另装 DMF。DMM works on its own. Install DMF separately for co-op.
 
-[Download v0.1.2 (Windows x64)](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.2/Darkwood-Mod-Manager-v0.1.2-win-x64.zip) · [简体中文](README.md) · [Compatibility](docs/compatibility.md#compatibility)
+[Download v0.2.0 (Windows x64)](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.2.0/Darkwood-Mod-Manager-v0.2.0-win-x64.zip) · [简体中文](README.md) · [Compatibility](docs/compatibility.md#compatibility)
+
+## v0.2.0 · Market and co-op tools
+
+Drop a ZIP or folder on Home or download to your library. Before joining a game, exchange JSON reports with your teammates and review version, config and key conflicts. Editing a config creates a backup. Downloads keeps the last 50 jobs.
+
+[Installation, Nexus downloads and integrity checks](docs/v0.2.0.md#english) · [Market guide](MARKET.txt)
+
 
 The desktop interface is in Simplified Chinese.
 
@@ -27,7 +34,7 @@ Download the Windows x64 ZIP above, extract it to a separate folder and run `Dar
 1. Exit the game and back up your saves. Keep the included BepInEx ZIP beside DMM. Start managing installs BepInEx 5.4.23.5 offline on clean installations or reuses a working BepInEx 5 installation, including DMF.
 2. Check the game and save folders in DMM. The game folder should contain `Darkwood.exe`.
 3. Open **设置** (Settings) and click **开始管理** (Start managing). DMM captures the existing `BepInEx/plugins` and `BepInEx/config` folders as your first profile.
-4. On the home screen, use **选择 ZIP 文件** (Choose ZIP) or **选择文件夹** (Choose folder). Check the preview before adding the mod to the current profile. Download mods yourself from sources you trust.
+4. On the home screen, use **选择 ZIP 文件** (Choose ZIP) or **选择文件夹** (Choose folder). Check the preview before adding the mod to the current profile. You can also use the built-in market.
 5. Open Steam and click **启动 Darkwood** (Launch Darkwood).
 
 ## Profiles and saves

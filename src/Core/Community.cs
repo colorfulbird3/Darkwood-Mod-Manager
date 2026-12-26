@@ -65,8 +65,10 @@ public static class Community
 
 public sealed partial class Manager
 {
-    public async Task<string> DownloadCommunityAsync(Listing item,CancellationToken token)
+    public async Task<string> DownloadCommunityAsync(Listing item,CancellationToken token,IProgress<MarketProgress>? progress=null)
     {
+        token.ThrowIfCancellationRequested();
+        if(!Community.Manual(item)) EnsureGameNotRunning();
         if(!await marketGate.WaitAsync(0,token))throw new InvalidOperationException("下载中 / Download in progress");
         try{
             var folder=Path.Combine(L.Root,"NexusDownloads");
@@ -74,7 +76,7 @@ public sealed partial class Manager
             Directory.CreateDirectory(folder);
             var file=Path.Combine(folder,Guid.NewGuid().ToString("N")+".zip");
             try{
-                await Market.Fetch(item,file,null,null,token).ConfigureAwait(false);
+                await Market.Fetch(item,file,null,progress,token).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
                 if(Community.Manual(item)){
                     var target=Path.Combine(folder,Path.GetFileName(item.Url));

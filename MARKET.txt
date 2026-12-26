@@ -1,4 +1,4 @@
-DMM 0.2.0 · 模组市场 · 本地测试版 / Local test build
+DMM 0.2.0 · 模组市场
 colorfulbird3 · Windows x64
 
 解压到独立目录，保留程序旁的 BepInEx ZIP。关闭游戏并备份存档。启动 Darkwood Mod Manager.exe，在设置中确认游戏目录。建议在“整合包”新建测试包并切换过去。
@@ -23,3 +23,14 @@ Keep DMF and DarkwoodMP separate. With DMF, rebind Forest Order's SortKey from F
 在“发现模组”点击“下载”只加入 MOD 库，点击“下载安装”会启用至当前整合包。GitHub 下载无需 Nexus 账号。独立 EXE 仅保存至 NexusDownloads，不自动运行。Survival Plus 和翻越模组使用系统 tar 提取指定 DLL。前者只包含三个插件，时间控制插件在启动时可能提示设置失败。后者会使翻越致死。
 In Discover, Download adds plugins to the library. Install enables them in the active playset. GitHub files need no Nexus account. Standalone installers are saved without execution. Windows tar reads only the listed DLLs for Survival Plus and the vaulting mod. Time Control may log a settings error on startup. The vaulting mod kills your player when vaulting.
 https://github.com/colorfulbird3/Darkwood-Mod-Repository
+
+整合包工具 / Playset tools
+接管游戏后可在首页编辑 UTF-8 .cfg 文件。请先关闭游戏。保存时原文件备份到管理器数据目录 backups/config-edits。拖入一个 ZIP 或文件夹可预览安装。
+双方在首页选择“联机对比”，各自导出 JSON，交换后载入对方的清单。清单包括模组 ID、版本、相对文件名与摘要。只和信任的队友分享。清单无法验证游戏本体、网络或对端身份。
+冲突检查包括启用模组的依赖、重复插件及声明冲突。快捷键检测只覆盖与模组 ID 匹配的配置和部分默认键。提示相同按键不一定会发生冲突。
+下载管理保留最近 50 个任务。重试需重新确认安装或选择文件。取消浏览器接收不会停止浏览器本身的下载。
+
+After setup, use Home to edit UTF-8 .cfg files with the game closed. Originals are backed up under backups/config-edits in DMM's data directory. Drop a single ZIP or folder to preview an import.
+Use Compare playsets to exchange JSON reports with trusted teammates. Reports contain mod IDs, versions, relative filenames and hashes. They cannot verify game files, connectivity or peer identity.
+Conflict checks include dependencies, duplicates and declared conflicts. Key hints cover matching mod IDs and selected defaults. A shared shortcut may be intentional.
+Downloads retains 50 recent tasks. Retry may ask for installation confirmation or file selection. Cancelling browser monitoring leaves the browser download running.

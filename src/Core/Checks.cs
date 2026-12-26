@@ -510,6 +510,9 @@ public static class Checks
     }
 
     public static List<Finding> Drift(Layout l, Profile p, string pluginsDir)
+        => Drift(l, p, pluginsDir, false);
+
+    internal static List<Finding> Drift(Layout l, Profile p, string pluginsDir, bool identifyDmf)
     {
         var findings = new List<Finding>();
         try
@@ -692,6 +695,24 @@ public static class Checks
                 }
             }
 
+            // Only group the diagnostic. Keep launch blocked until profile and lock agree.
+            string? release = null;
+            var dmf = p.Mods.FirstOrDefault(m => m?.Enabled == true && m.Id == Manager.DmfAdapterId);
+            if (identifyDmf && dmf != null && findings.All(f => f.Level != "error"))
+            {
+                var subset = actual.Where(x => Packages.DmfFile(x.Key))
+                    .ToDictionary(x => x.Key, x => x.Value.Hash);
+                if (subset.Count == 8 && subset.Keys.All(expected.ContainsKey) &&
+                    subset.Any(x => expected[x.Key] != x.Value) &&
+                    Fs.Tree(l.Payload(dmf)) == dmf.Sha256 &&
+                    Fs.Files(l.Payload(dmf)).Length == 8)
+                {
+                    release = Packages.DmfRelease(Fs.FlatDigest(subset));
+                    if (release == dmf.Version) release = null;
+                    if (release != null)
+                        findings.Add(Error("dmf.manual", $"已识别手动安装的 DMF，启动前请同步整合包：{dmf.Version} → {release}") with { DetectedDmfVersion = release });
+                }
+            }
             foreach (var key in expected.Keys.OrderBy(k => k, StringComparer.Ordinal))
             {
                 if (!actual.TryGetValue(key, out var found))
@@ -699,7 +720,7 @@ public static class Checks
                     findings.Add(Error("missing-file", $"插件目录缺失预期文件：{key}"));
                     continue;
                 }
-                if (!string.Equals(expected[key], found.Hash, StringComparison.OrdinalIgnoreCase))
+                if (!(release != null && Packages.DmfFile(key)) && !string.Equals(expected[key], found.Hash, StringComparison.OrdinalIgnoreCase))
                     findings.Add(Error("tampered", $"插件文件被篡改：{key}"));
             }
 

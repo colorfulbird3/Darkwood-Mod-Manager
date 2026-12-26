@@ -888,12 +888,12 @@ public sealed partial class MainWindow
     // 导入（ZIP / 文件夹）
     // ---------------------------------------------------------------------
 
-    private void ImportMod(bool zip)
+    private void ImportMod(bool zip, string? dropped=null)
     {
         string? source;
         try
         {
-            source = zip ? Pick(L("ZIP 压缩包 (*.zip)|*.zip", "ZIP archives (*.zip)|*.zip")) : Folder();
+            source = dropped ?? (zip ? Pick(L("ZIP 压缩包 (*.zip)|*.zip", "ZIP archives (*.zip)|*.zip")) : Folder());
         }
         catch (Exception ex)
         {
@@ -915,16 +915,20 @@ public sealed partial class MainWindow
         }, L("导入预览已生成，请核对后确认", "Review before importing."));
         if (!gotPreview || preview is null) return;
 
-        Preview draft;
-        bool enabled;
-        string displayName;
-        if (!PlaysetShowImportDialog(preview, out draft, out enabled, out displayName)) return;
-        // The import preview explains identical DMF captures before confirmation.
+        try
+        {
+            Preview draft;
+            bool enabled;
+            string displayName;
+            if (!PlaysetShowImportDialog(preview, out draft, out enabled, out displayName)) return;
+            // The import preview explains identical DMF captures before confirmation.
 
-        string activeProfile = M.S.Active ?? "";
-        string success = (enabled ? L("已导入并启用“", "Imported and enabled “") : L("已导入并禁用“", "Imported and disabled “")) + displayName + "”"
-            + (string.IsNullOrWhiteSpace(activeProfile) ? "" : L("（整合包“", " (playset “") + activeProfile + "”）");
-        Run(() => M.Install(draft, enabled), success);
+            string activeProfile = M.S.Active ?? "";
+            string success = (enabled ? L("已导入并启用“", "Imported and enabled “") : L("已导入并禁用“", "Imported and disabled “")) + displayName + "”"
+                + (string.IsNullOrWhiteSpace(activeProfile) ? "" : L("（整合包“", " (playset “") + activeProfile + "”）");
+            Run(() => M.InstallForProfile(draft, enabled, activeProfile), success);
+        }
+        finally { Packages.DiscardMarketPreview(preview); }
     }
 
     // 模态预览：受信任提示、元数据摘要、手工 ID/名称/版本映射、文件路径清单。

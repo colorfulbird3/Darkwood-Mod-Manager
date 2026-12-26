@@ -74,6 +74,7 @@ public sealed partial class MainWindow
 
     private static readonly (string Zh, string En)[] Diagnostics =
     {
+        ("已识别手动安装的 DMF，启动前请同步整合包：", "Manual DMF installation detected. Sync your playset before launch: "),
         ("未设置游戏目录。", "Game folder not set."),
         ("游戏目录必须是绝对路径。", "Game path must be absolute."),
         ("游戏目录无效：", "Invalid game folder: "),

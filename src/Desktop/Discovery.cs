@@ -80,7 +80,7 @@ public sealed partial class MainWindow
         int page=0;
         const int pageSize=10;
         var refresh=Btn(L("同步目录","Sync catalog"),()=>{},true);
-        var tabs=Row(Btn(L("← 精选直装","← Featured"),()=>{discoverMode=false;ShowPage("market");}),
+        var tabs=Row(Btn(L("下载管理","Download history"),DownloadHistory),Btn(L("← 精选直装","← Featured"),()=>{discoverMode=false;ShowPage("market");}),
             Btn("Nexus Mods · "+AccountText,AccountDialog),Btn(L("下载目录","Downloads"),OpenNexusFolder),
             Btn(L("其他来源","Other sources"),OtherSources));
         var root=Stack(Txt(L("发现模组","Discover mods"),24,"#F5EFE2"),tabs,
@@ -105,29 +105,9 @@ public sealed partial class MainWindow
                 var actions=Row(Btn(L("作者页面 ↗","Mod page ↗"),()=>OpenSite(x.Page)));
                 if(Community.For(x.ModId) is Listing direct){
                     bool manual=Community.Manual(direct);
-                    async Task RunDirect(bool install)
-                    {
-                        if(marketJob!=null)return;
-                        using var job=new CancellationTokenSource();
-                        marketJob=job;
-                        _shellNavPanel.IsEnabled=false;
-                        var target=M.S.Active;
-                        status.Text=L("正在下载并校验…","Downloading and verifying…");
-                        try{
-                            if(install){
-                                await Task.Run(()=>M.InstallMarketAsync(target,new[]{direct},job.Token));
-                                status.Text=L("已安装并启用至 ","Installed and enabled in ")+target;
-                            }else{
-                                var result=await Task.Run(()=>M.DownloadCommunityAsync(direct,job.Token));
-                                status.Text=(manual?L("已保存，未执行：","Saved, not run: "):L("已加入 MOD 库：","Added to library: "))+result;
-                            }
-                            ShellSetFeedback(status.Text,"success");
-                        }catch(Exception ex){status.Text=ShellErrorText(ex);ShellSetFeedback(status.Text,"error");}
-                        finally{marketJob=null;_shellNavPanel.IsEnabled=true;if(install)RefreshView();}
-                    }
-                    actions.Children.Insert(0,ShellActionBtn(manual?L("下载安装器","Download installer"):L("下载","Download"),()=>_ = RunDirect(false),true));
+                    actions.Children.Insert(0,ShellActionBtn(manual?L("下载安装器","Download installer"):L("下载","Download"),()=>CommunityTransfer(direct,x.ModId,false),true));
                     if(!manual && M.S.Managed)
-                        actions.Children.Add(ShellActionBtn(L("下载安装","Install"),()=>_ = RunDirect(true),false));
+                        actions.Children.Add(ShellActionBtn(L("下载安装","Install"),()=>CommunityTransfer(direct,x.ModId,true),false));
                     if(x.ModId==24)actions.Children.Add(Txt(L("时间控制插件可能在启动时报错","Time Control may log a startup error"),13,"#E8B45A"));
                     if(x.ModId==28)actions.Children.Add(Txt(L("翻越会导致死亡","Vaulting kills your character"),13,"#E8B45A"));
                     actions.Children.Add(Txt((x.ModId==24?"Survival Plus · ":"")+direct.Name+" v"+direct.Version,12,"#E8B45A"));
@@ -245,6 +225,7 @@ public sealed partial class MainWindow
     private async Task NexusFiles(NexusEntry x)
     {
         var win=ShellDialog("Nexus Mods",590,out var body);
+        ShellOwnDialog(win);
         var files=new ComboBox{Height=38,MaxDropDownHeight=230};
         var directory=Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders",
             "{374DE290-123F-4565-9164-39C4925E467B}",null) as string;
@@ -287,6 +268,7 @@ public sealed partial class MainWindow
         };
         get.Click+=async (_,__)=>{
             if(busy || files.SelectedItem is not NexusAsset file)return;
+            var meter=new SpeedMeter();
             busy=true;get.IsEnabled=false;files.IsEnabled=false;
             info.Text=L("正在获取下载地址…","Requesting download…");
             try{
@@ -294,7 +276,7 @@ public sealed partial class MainWindow
                     if(!busy)return;
                     bar.IsIndeterminate=p.Total==null;
                     if(p.Total>0)bar.Value=p.Bytes*100.0/p.Total.Value;
-                    info.Text=$"{p.Bytes/1024:N0} KB";
+                    info.Text=meter.Show(p);
                 });
                 if(!nexus.Premium && useLink.IsChecked!=true){
                     choose.IsEnabled=useLink.IsEnabled=false;
@@ -316,6 +298,7 @@ public sealed partial class MainWindow
                 saved=await task;
             }catch(Exception e){info.Text=SafeNexusError(e);}
             finally{
+                LogDownload(x.Name+" · "+file.Name,"nexus",saved!=null,cancel.IsCancellationRequested,x.ModId);
                 busy=false;get.IsEnabled=true;files.IsEnabled=true;choose.IsEnabled=useLink.IsEnabled=true;bar.IsIndeterminate=false;
                 if(saved!=null||cancel.IsCancellationRequested)win.Close();
             }

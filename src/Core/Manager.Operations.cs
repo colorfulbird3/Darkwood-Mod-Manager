@@ -107,60 +107,83 @@ public sealed partial class Manager
             Ready();
             Profile active = OpsRequireActiveProfile();
             if(expected!=null && active.Name!=expected) throw new InvalidOperationException("整合包已切换 / Playset changed.");
-            Mod wanted = draft.Mod;
-            string wantedId = wanted.Id ?? "";
-            string wantedName = wanted.Name ?? "";
-            string wantedVersion = wanted.Version ?? "";
-            if (string.IsNullOrWhiteSpace(wantedId))
-                throw new InvalidOperationException("缺少模组 ID，请补全映射后再安装。");
-            if (string.IsNullOrWhiteSpace(wantedName))
-                throw new InvalidOperationException("缺少模组 Name，请补全映射后再安装。");
-            if (string.IsNullOrWhiteSpace(wantedVersion))
-                throw new InvalidOperationException("缺少模组 Version，请补全映射后再安装。");
-            if (!string.Equals(wantedId, wantedId.Trim(), StringComparison.Ordinal) ||
-                !string.Equals(wantedVersion, wantedVersion.Trim(), StringComparison.Ordinal))
-                throw new InvalidOperationException("模组 ID 与 Version 不能包含首尾空白：ID=" + wantedId + "，Version=" + wantedVersion);
-
-            // store 只增不改；此处会校验 payload 哈希、文件清单、包布局和映射。
-            RestoreLibraryPackage(wanted);
-            Mod committed = Packages.Commit(L, draft);
-            if (committed is null)
-                throw new InvalidOperationException("提交模组至 store 后未返回元数据：" + wantedId + "@" + wantedVersion);
-            if (!string.Equals(committed.Id ?? "", wantedId, StringComparison.Ordinal))
-                throw new InvalidOperationException("提交后的模组 ID 与预览映射不一致：期望 " + wantedId + "，实际 " + (committed.Id ?? ""));
-            if (!string.Equals(committed.Version ?? "", wantedVersion, StringComparison.Ordinal))
-                throw new InvalidOperationException("提交后的模组版本与预览映射不一致：期望 " + wantedVersion + "，实际 " + (committed.Version ?? ""));
-
-            Mod entry = OpsCloneMod(committed);
-            entry.Enabled = enabled;
-
-            Profile next = OpsCloneProfile(active, active.Name);
-            MergeExistingDmf(next, entry);
-            var mods = new List<Mod>(next.Mods.Count + 1);
-            bool replaced = false;
-            foreach (Mod existing in next.Mods)
-            {
-                if (string.Equals(existing.Id, wantedId, StringComparison.OrdinalIgnoreCase))
-                {
-                    // 同 ID 视为版本替换：新版本占据原位置，旧条目移除。
-                    if (!replaced)
-                    {
-                        mods.Add(entry);
-                        replaced = true;
-                    }
-                    continue;
-                }
-                mods.Add(existing);
-            }
-            if (!replaced) mods.Add(entry);
-            next.Mods = mods;
-
-            OpsEnsureErrors(Checks.Validate(L, next), "安装模组校验失败");
-            Activate(next, "install");
-            Log("安装模组 “" + wantedId + "@" + wantedVersion + "”" + (enabled ? "（启用）" : "（禁用）") +
-                " 到配置“" + active.Name + "”。");
+            InstallLocked(active, draft, enabled);
             return 0;
         });
+    }
+
+    internal void SyncManualDmf(string profile, Finding confirmed)
+    {
+        Locked(() =>
+        {
+            Ready();
+            Profile active = OpsRequireActiveProfile();
+            var checks = Doctor.Inspect(L, S, active);
+            if (active.Name != profile || confirmed.Code != "dmf.manual" ||
+                !checks.Contains(confirmed) || checks.Exists(f => f != confirmed && f.Level != "ok"))
+                throw new InvalidOperationException("状态已变化或有其他问题，请重新体检。 / Check the playset again.");
+            string plugins = S.Mode == "copy" ? Path.Combine(S.Game, "BepInEx", "plugins")
+                : Path.Combine(L.ProfileDir(active.Name), "plugins");
+            var draft = Packages.CaptureDmf(L, plugins, confirmed.DetectedDmfVersion ?? throw new InvalidOperationException());
+            try { InstallLocked(active, draft, true); }
+            finally { Packages.DiscardMarketPreview(draft); }
+        });
+    }
+
+    private void InstallLocked(Profile active, Preview draft, bool enabled)
+    {
+        Mod wanted = draft.Mod;
+        string wantedId = wanted.Id ?? "";
+        string wantedName = wanted.Name ?? "";
+        string wantedVersion = wanted.Version ?? "";
+        if (string.IsNullOrWhiteSpace(wantedId))
+            throw new InvalidOperationException("缺少模组 ID，请补全映射后再安装。");
+        if (string.IsNullOrWhiteSpace(wantedName))
+            throw new InvalidOperationException("缺少模组 Name，请补全映射后再安装。");
+        if (string.IsNullOrWhiteSpace(wantedVersion))
+            throw new InvalidOperationException("缺少模组 Version，请补全映射后再安装。");
+        if (!string.Equals(wantedId, wantedId.Trim(), StringComparison.Ordinal) ||
+            !string.Equals(wantedVersion, wantedVersion.Trim(), StringComparison.Ordinal))
+            throw new InvalidOperationException("模组 ID 与 Version 不能包含首尾空白：ID=" + wantedId + "，Version=" + wantedVersion);
+
+        // store 只增不改；此处会校验 payload 哈希、文件清单、包布局和映射。
+        RestoreLibraryPackage(wanted);
+        Mod committed = Packages.Commit(L, draft);
+        if (committed is null)
+            throw new InvalidOperationException("提交模组至 store 后未返回元数据：" + wantedId + "@" + wantedVersion);
+        if (!string.Equals(committed.Id ?? "", wantedId, StringComparison.Ordinal))
+            throw new InvalidOperationException("提交后的模组 ID 与预览映射不一致：期望 " + wantedId + "，实际 " + (committed.Id ?? ""));
+        if (!string.Equals(committed.Version ?? "", wantedVersion, StringComparison.Ordinal))
+            throw new InvalidOperationException("提交后的模组版本与预览映射不一致：期望 " + wantedVersion + "，实际 " + (committed.Version ?? ""));
+
+        Mod entry = OpsCloneMod(committed);
+        entry.Enabled = enabled;
+
+        Profile next = OpsCloneProfile(active, active.Name);
+        MergeExistingDmf(next, entry);
+        var mods = new List<Mod>(next.Mods.Count + 1);
+        bool replaced = false;
+        foreach (Mod existing in next.Mods)
+        {
+            if (string.Equals(existing.Id, wantedId, StringComparison.OrdinalIgnoreCase))
+            {
+                // 同 ID 视为版本替换：新版本占据原位置，旧条目移除。
+                if (!replaced)
+                {
+                    mods.Add(entry);
+                    replaced = true;
+                }
+                continue;
+            }
+            mods.Add(existing);
+        }
+        if (!replaced) mods.Add(entry);
+        next.Mods = mods;
+
+        OpsEnsureErrors(Checks.Validate(L, next), "安装模组校验失败");
+        Activate(next, "install");
+        Log("安装模组 “" + wantedId + "@" + wantedVersion + "”" + (enabled ? "（启用）" : "（禁用）") +
+            " 到配置“" + active.Name + "”。");
     }
 
     public void Toggle(string id, bool enabled)

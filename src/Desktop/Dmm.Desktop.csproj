@@ -9,10 +9,12 @@
     <AssemblyName>Darkwood Mod Manager</AssemblyName>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets/Dmm.ico</ApplicationIcon>
     <UseWindowsForms>true</UseWindowsForms>
     <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include='Assets/Dmm.png' />
     <ProjectReference Include="../Core/Dmm.Core.csproj" />
   </ItemGroup>
 </Project>

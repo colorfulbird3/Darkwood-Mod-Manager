@@ -464,7 +464,7 @@ public static class Doctor
             {
                 try
                 {
-                    List<Finding> drift = Checks.Drift(l, p, driftPluginsDir);
+                    List<Finding> drift = Checks.Drift(l, p, driftPluginsDir, s.Managed);
                     if (drift != null) findings.AddRange(drift);
                 }
                 catch (Exception ex)

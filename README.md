@@ -12,13 +12,20 @@ DMM manages BepInEx plugins for Darkwood on Windows. Keep separate solo and co-o
 
 DMM 可独立使用。需要合作联机时可另装 DMF。DMM works on its own. Install DMF separately for co-op.
 
-[下载 v0.1.2（Windows x64）](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.1.2/Darkwood-Mod-Manager-v0.1.2-win-x64.zip) · [English](README_EN.md) · [模组兼容性](docs/compatibility.md) · [从源码构建](#从源码构建)
+[下载 v0.2.0（Windows x64）](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/download/v0.2.0/Darkwood-Mod-Manager-v0.2.0-win-x64.zip) · [English](README_EN.md) · [模组兼容性](docs/compatibility.md) · [从源码构建](#从源码构建)
+
+## v0.2.0 · 模组市场与联机工具
+
+在首页拖入 ZIP 或文件夹，或从市场下载到 MOD 库。联机前，在「整合包工具」里与队友交换 JSON，先核对插件版本和配置，再检查快捷键冲突。配置编辑器保存前会备份原文件。下载管理可查看最近 50 个任务。
+
+[安装与升级、Nexus 下载及安全检查](docs/v0.2.0.md) · [市场使用说明](MARKET.txt)
+
 
 ![DMM 首页，单人探索整合包启用了三个模组](docs/home.png)
 
 ## 第一次使用
 
-下载上方的 Windows x64 压缩包，解压到单独的文件夹，运行 `Darkwood Mod Manager.exe`。压缩包自带 .NET 运行时，界面为简体中文。
+下载上方的 Windows x64 压缩包，解压到单独的文件夹，运行 `Darkwood Mod Manager.exe`。压缩包自带 .NET 运行时，支持简体中文和英文。
 
 1. 彻底退出游戏并备份存档。完整解压 DMM，保留程序旁的 BepInEx 压缩包，无需自行解压它。首次确认开始管理时，纯净游戏会离线安装 BepInEx 5.4.23.5。已有可用的 BepInEx 5（包括 DMF）会直接复用。
 2. 打开 DMM，核对游戏和存档文件夹。游戏文件夹是能看到 `Darkwood.exe` 的那一层。

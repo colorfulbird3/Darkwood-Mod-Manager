@@ -158,6 +158,8 @@ public sealed partial class Manager
     public async Task InstallMarketAsync(string target, Listing[] plan, CancellationToken token,
         IProgress<MarketProgress>? progress = null, string? local = null)
     {
+        token.ThrowIfCancellationRequested();
+        EnsureGameNotRunning();
         if (!await marketGate.WaitAsync(0,token)) throw new InvalidOperationException("下载中 / Download in progress.");
         try
         {

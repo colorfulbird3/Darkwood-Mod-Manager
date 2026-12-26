@@ -1,5 +1,13 @@
 # 更新记录
 
+## [v0.2.0](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/tag/v0.2.0)
+
+模组市场、Nexus 浏览器下载接收、拖放导入、配置编辑、联机对比、冲突检查和下载管理。支持识别完整的 DMF pre.8 手动更新。
+
+Mod market, Nexus browser imports, drag and drop, config editing, playset comparison, conflict checks, download history and recognition of complete DMF pre.8 updates.
+
+[使用指南 / User guide](docs/v0.2.0.md)
+
 ## [v0.1.2](https://github.com/colorfulbird3/Darkwood-Mod-Manager/releases/tag/v0.1.2)
 
 作者 / Author · colorfulbird3

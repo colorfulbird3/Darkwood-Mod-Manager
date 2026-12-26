@@ -29,6 +29,42 @@ public static class Packages
         "Telepathy.dll"
     };
 
+    // Fs.Tree of the eight plugin files from each installer. Never trust version text alone.
+    internal static string? DmfRelease(string digest) => digest switch
+    {
+        "adf7f33b6cd10cb3aa9ec2921adcf1fdbbd3bf4926e134f66a61333be2dd5246" => "0.8.9.4-pre.5",
+        "d79d7494d1defa1510a983e6df6effc1be17fb03d661252dd1dc201a167f4f32" => "0.8.9.4-pre.6",
+        "2f6cfa0ef393c232442c9ffc99a512c3c56d85926735f336baffe4c33a741c14" => "0.8.9.4-pre.8",
+        "2293aeb8194cc7aa828c18c91e6ebdb1866b4f9c87f0cca710f0a4a9a55bf423" => "0.8.9.4-pre.7",
+        _ => null
+    };
+
+    internal static bool DmfFile(string path) => DmfRequiredDlls.Contains(path, StringComparer.Ordinal);
+
+    internal static Preview CaptureDmf(Layout layout, string plugins, string version)
+    {
+        Fs.Guard(plugins);
+        var source = CreateUniqueDir(layout.Root, "dmf-import-" + layout.NewId());
+        try
+        {
+            var target = Directory.CreateDirectory(Path.Combine(source, "plugins")).FullName;
+            foreach (string name in DmfRequiredDlls)
+            {
+                string file = Path.Combine(plugins, name);
+                Fs.Guard(file);
+                File.Copy(file, Path.Combine(target, name));
+            }
+            File.WriteAllText(Path.Combine(source, "dmf-version.txt"), version);
+            var draft = Inspect(layout, source);
+            if (!draft.NeedsMapping && draft.Mod.Id == DmfAdapterGuid &&
+                draft.Mod.Version == version && DmfRelease(draft.Mod.Sha256) == version)
+                return draft;
+            DiscardMarketPreview(draft);
+            throw new InvalidOperationException("DMF 文件已变化，请重新体检。 / DMF changed. Run the check again.");
+        }
+        finally { TryDelete(source); }
+    }
+
     private static readonly EnumerationOptions EnumTop = new()
     {
         RecurseSubdirectories = false,
