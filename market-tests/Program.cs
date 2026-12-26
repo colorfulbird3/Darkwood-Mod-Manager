@@ -34,6 +34,13 @@ Task Install(Listing x,CancellationToken token=default)=>m.InstallMarketAsync("M
 foreach(var x in Market.Items){
     var path=FileOf(x);
     Check(Fs.Hash(path).Equals(x.Sha256,StringComparison.OrdinalIgnoreCase),x.Key);
+    if(Community.Packed(x)){
+        var profile="Packed"+x.Id.Length;m.Create(profile);m.Switch(profile);
+        await m.InstallMarketAsync(profile,new[]{x},default,local:path);
+        Check(m.Current()!.Mods.Any(v=>v.Id==x.Id && v.Version==x.Version && v.Enabled),x.Key);
+        m.Switch("Market");
+        continue;
+    }
     var preview=m.Preview(path);
     Check(!preview.NeedsMapping && preview.Mod.Id==x.Id && preview.Mod.Version==x.Version,x.Key);
 }

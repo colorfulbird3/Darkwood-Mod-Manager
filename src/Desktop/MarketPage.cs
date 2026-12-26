@@ -28,6 +28,9 @@ public sealed partial class MainWindow
         "Darkwood Multiplayer Framework" => L("多人联机 · TCP 合作探索和队友救援。全员需使用相同版本。","TCP co-op and teammate revival. All players must use the same build."),
         "DarkwoodMP" => L("多人联机 · 与 DMF 冲突，须使用独立整合包。","Multiplayer. Use a separate playset from DMF."),
         "Forest Order" => L("背包整理 · DMF pre.7 已适配。与 DMF 同用时请在 dw.forestorder.backpack.cfg 中将 SortKey 从 F6 改为其他键。","Inventory sorting. With DMF, change SortKey from F6 in dw.forestorder.backpack.cfg to avoid a hotkey conflict."),
+        "Night Explorer" => L("夜间探索插件 · Savalige","Night exploration by Savalige"),
+        "Darkwood Survival Plus" => L("仅三个生存插件。时间控制插件启动时可能报错，随后会重试。","Three plugins only. Time Control may log an error before retrying at startup."),
+        "I would not be caught dead Vaulting" => L("警告：翻越会导致角色死亡。","Warning: vaulting kills your character."),
         "Darkwood Randomizer" => L("随机化玩法 · 建议先备份存档并单独建包。","Randomized gameplay. Back up your saves and use a separate playset."),
         "Darkwood Customizer" => L("自定义游戏参数 · 调试发行版。","Customize gameplay settings. Debugging release."),
         "Darkwood Japanese" => L("日语本地化 · 包含翻译与字体资源。","Japanese translation and fonts."),
@@ -205,7 +208,7 @@ public sealed partial class MainWindow
             marketRefreshing=true;
             sync.IsEnabled=false;
             int ok=0;
-            var repos=catalog.Select(g=>g[0]).Where(x=>x.Direct).ToList();
+            var repos=catalog.Select(g=>g[0]).Where(x=>x.Direct && !x.Url.StartsWith(Community.Root)).ToList();
             using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(35));
             try{
                 foreach(var item in repos){
@@ -230,6 +233,10 @@ public sealed partial class MainWindow
 
     private async Task DescribeMarket(Listing x, TextBlock text)
     {
+        if(x.Url.StartsWith(Community.Root,StringComparison.Ordinal)){
+            text.Text=L("社区镜像 · 原作者 ","Community mirror · Creator ")+x.Author;
+            return;
+        }
         text.Text=L("查询作者发布页…","Checking author releases…");
         try{
             if(!releases.TryGetValue(x.Repository,out var r))

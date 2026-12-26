@@ -574,6 +574,13 @@ public static class LifecycleTests
         int snapshotBeforeAlpha = Vault.List(fx.L).Count;
 
         string alphaSrc = CreateModSource(fx.Sources, "alpha", "fixture.alpha", "Alpha Fixture", "1.0.0", "Alpha.dll", fx.FakeBase);
+        string download = Path.Combine(fx.Sources, "alpha.ZIP");
+        System.IO.Compression.ZipFile.CreateFromDirectory(alphaSrc, download);
+        for (int i = 0; i < 2; i++)
+            Check(fx.M.AddDownloadToLibrary(download)?.Id == "fixture.alpha", "ZIP 应直接入库");
+        Check(fx.M.LibraryItems().Count(m => m.Id == "fixture.alpha") == 1, "重复下载不应重复入库");
+        Check(FindMod(Profiles.Load(fx.L, "Default"), "fixture.alpha") == null, "下载不应修改整合包");
+        Equal(legacyPluginsTree, Fs.Tree(fx.ProfilePlugins("Default")), "入库不部署插件");
         Preview alphaPreview = fx.M.Preview(alphaSrc);
         Check(!alphaPreview.NeedsMapping, "带完整 mod.json 的预览不应需要手动映射");
         Equal("fixture.alpha", alphaPreview.Mod.Id, "Alpha 预览 Id");

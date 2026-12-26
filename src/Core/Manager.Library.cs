@@ -9,6 +9,23 @@ public sealed partial class Manager
 
     public List<Mod> LibraryItems() => Packages.List(L);
 
+    // Store only. Never deploy a download or change a profile.
+    public Mod? AddDownloadToLibrary(string path)
+    {
+        if (!string.Equals(Path.GetExtension(path), ".zip", StringComparison.OrdinalIgnoreCase)) return null;
+        return Locked<Mod?>(() =>
+        {
+            var draft = Packages.Inspect(L, path);
+            try
+            {
+                if (draft.NeedsMapping) return null;
+                RestoreLibraryPackage(draft.Mod);
+                return Packages.Commit(L, draft);
+            }
+            finally { Packages.DiscardMarketPreview(draft); }
+        });
+    }
+
     // Old builds copied the complete installer tree under plugins. Verify both the
     // old tree and the recovered plugin subset before accepting a different digest.
     public void RepairDmfInstaller(Mod old)

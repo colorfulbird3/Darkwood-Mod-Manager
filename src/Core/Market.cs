@@ -9,7 +9,7 @@ public sealed record Listing(string Name, string Id, string Version, string Url,
     public bool Direct => Url.StartsWith("https://github.com/", StringComparison.Ordinal);
     public string Repository => Direct ? string.Join("/", Url.Split('/').Skip(3).Take(2)) : "";
     public string Page => Direct ? "https://github.com/" + Repository + "/releases" : Url;
-    public string Author => Direct ? Repository.Split('/')[0] : "Nexus Mods";
+    public string Author => Id switch {Community.Night=>"Savalige",Community.Vault=>"ShimmyShimmyAye77",Community.Survival=>"Tbonex28B",_=>Direct ? Repository.Split('/')[0] : "Nexus Mods"};
     public string Key => Id + "@" + Version;
 }
 
@@ -31,7 +31,7 @@ public static class Market
         if (items.DistinctBy(x => x.Key).Count() != items.Length ||
             items.Any(x => x.Sha256.Length != 64 || !x.Sha256.All(Uri.IsHexDigit) ||
             string.IsNullOrWhiteSpace(x.Id) || string.IsNullOrWhiteSpace(x.Version) ||
-            !(x.Direct && x.Url.Contains("/releases/download/") && x.Url.EndsWith(".zip") ||
+            !(x.Direct && x.Url.Contains("/releases/download/") && (x.Url.EndsWith(".zip") || Community.Packed(x) && x.Url.StartsWith(Community.Root,StringComparison.Ordinal)) ||
               x.Url.StartsWith("https://www.nexusmods.com/darkwood/mods/", StringComparison.Ordinal))))
             throw new InvalidDataException("Invalid embedded market catalog.");
         return Array.AsReadOnly(items);
@@ -134,7 +134,7 @@ public static class Market
 
     internal static async Task Fetch(Listing item, string dest, string? local, IProgress<MarketProgress>? progress, CancellationToken token)
     {
-        if (!Items.Contains(item) || local == null && !item.Direct) throw new InvalidDataException("Unknown source.");
+        if ((!Items.Contains(item) && !Community.Manual(item)) || local == null && !item.Direct) throw new InvalidDataException("Unknown source.");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(3));
         using var resp = local == null ? await Request(new Uri(item.Url), timeout.Token).ConfigureAwait(false) : null;
@@ -168,7 +168,7 @@ public sealed partial class Manager
             string staging = Path.Combine(L.Root,"market-downloads");
             Fs.Guard(staging);
             Directory.CreateDirectory(staging);
-            var paths = new List<string>();
+            var paths = new List<string>();var expected = new List<string>();
             try
             {
                 foreach (var item in entries)
@@ -184,6 +184,8 @@ public sealed partial class Manager
                             source = cached;
                     }
                     await Market.Fetch(item,dest,source,progress,token).ConfigureAwait(false);
+                    await Community.Prepare(item,dest,token).ConfigureAwait(false);
+                    expected.Add(Community.Packed(item)?Fs.Hash(dest):item.Sha256);
                 }
                 token.ThrowIfCancellationRequested();
                 Locked(() =>
@@ -197,7 +199,7 @@ public sealed partial class Manager
                         token.ThrowIfCancellationRequested();
                         var item = entries[i];
                         using var hold = File.Open(paths[i],FileMode.Open,FileAccess.Read,FileShare.Read);
-                        if (Convert.ToHexString(SHA256.HashData(hold)) != item.Sha256) throw new InvalidDataException("Download changed.");
+                        if (!Convert.ToHexString(SHA256.HashData(hold)).Equals(expected[i],StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Download changed.");
                         var preview = Packages.Inspect(L,paths[i]);
                         try
                         {

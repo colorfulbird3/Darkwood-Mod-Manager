@@ -28,45 +28,38 @@ public sealed partial class MainWindow
         Directory.CreateDirectory(NexusFolder);
         OpenSite(NexusFolder);
     }
-    private UIElement AccountCard()=>Card(Stack(Txt("Nexus Mods",17),
-        Txt(L("本地测试 · 仅本次运行有效，退出即断开。","Local testing · Session only. Closing DMM disconnects the account."),13,"#AFBFB3"),
-        Row(Btn(AccountText,AccountDialog,true),Btn(L("下载目录","Downloads"),OpenNexusFolder))));
-
-    private void AccountDialog()
+    private UIElement AccountCard()
     {
-        var window=ShellDialog("Nexus Mods",520,out var body);
-        if(nexus.Connected){
-            body.Children.Add(Stack(Txt(AccountText),Row(Btn(L("断开账号","Disconnect"),()=>{nexus.Disconnect();window.Close();},true),
-                Btn(L("关闭","Close"),window.Close))));
-        }else{
-            using var cancel=new CancellationTokenSource(TimeSpan.FromMinutes(10));
-            var password=new PasswordBox{Padding=new Thickness(9),MaxLength=4096,MinHeight=38};
-            var hint=Txt(L("在 Nexus 账号设置中生成个人 API Key，粘贴到下方。不要输入账号密码。仅发往 api.nexusmods.com 验证，不写入磁盘。","Paste a personal API key from Nexus account settings. Do not enter your password. The key is sent only to api.nexusmods.com and kept in memory."),14);
-            var error=Txt("",13,"#E8B45A");
-            var login=Btn(L("验证并连接","Verify and connect"),()=>{},true);
-            login.Click+=async (_,__)=>{
-                if(!login.IsEnabled)return;
-                login.IsEnabled=false;
-                error.Text=L("验证中…","Validating…");
-                try{
-                    var task=nexus.ConnectAsync(password.Password,cancel.Token);
-                    password.Clear();
-                    await task;
-                    if(window.IsVisible)window.Close();
-                }catch(Exception e){error.Text=SafeNexusError(e);}
-                finally{login.IsEnabled=true;}
-            };
-            body.Children.Add(Stack(hint,Btn(L("打开 Nexus API 设置 ↗","Open Nexus API settings ↗"),
-                ()=>OpenSite("https://www.nexusmods.com/users/myaccount?tab=api")),password,error,
-                Row(login,Btn(L("取消","Cancel"),window.Close))));
-            window.Closed+=(_,__)=>{cancel.Cancel();password.Clear();};
-            window.ShowDialog();
-            RefreshView();
-            return;
-        }
-        window.ShowDialog();
-        RefreshView();
+        if(nexus.Connected)return Card(Stack(Txt("Nexus Mods · "+AccountText,17),
+            Row(Btn(L("断开账号","Disconnect"),()=>{nexus.Disconnect();RefreshView();}),
+            Btn(L("发现模组","Discover mods"),()=>{discoverMode=true;ShowPage("market");},true))));
+        var password=new PasswordBox{Padding=new Thickness(9),MaxLength=4096,MinHeight=38,Background=Brushes.White,Foreground=Brushes.Black};
+        var error=Txt("",13,"#E8B45A");
+        var login=Btn(L("验证并连接","Verify and connect"),()=>{},true);
+        var view=Stack(Txt("Nexus Mods",17),
+            Txt(L("仅在本机测试时输入个人 API Key。不要输入登录密码。密钥不写入磁盘，退出后失效。","Personal API key for local tests only. Do not enter your password. Session only."),13,"#AFBFB3"),
+            password,Row(login,Btn(L("打开 Nexus API 设置 ↗","Open Nexus API settings ↗"),
+                ()=>OpenSite("https://www.nexusmods.com/users/myaccount?tab=api")),Btn(L("下载目录","Downloads"),OpenNexusFolder)),error);
+        CancellationTokenSource? active=null;
+        view.Unloaded+=(_,__)=>{active?.Cancel();password.Clear();};
+        login.Click+=async (_,__)=>{
+            if(active!=null)return;
+            using var stop=new CancellationTokenSource(TimeSpan.FromSeconds(40));
+            active=stop;
+            login.IsEnabled=false;
+            error.Text=L("验证中…","Validating…");
+            try{
+                var task=nexus.ConnectAsync(password.Password,stop.Token);
+                password.Clear();
+                await task;
+                if(view.IsLoaded)RefreshView();
+            }catch(Exception e){error.Text=SafeNexusError(e);}
+            finally{login.IsEnabled=true;active=null;}
+        };
+        return Card(view);
     }
+
+    private void AccountDialog()=>ShowPage("settings");
 
     // Never display transport exceptions containing signed URLs or authentication fields.
     private string SafeNexusError(Exception e)=>e switch{
@@ -110,6 +103,35 @@ public sealed partial class MainWindow
             foreach(var x in entries.Skip(page*pageSize).Take(pageSize))
             {
                 var actions=Row(Btn(L("作者页面 ↗","Mod page ↗"),()=>OpenSite(x.Page)));
+                if(Community.For(x.ModId) is Listing direct){
+                    bool manual=Community.Manual(direct);
+                    async Task RunDirect(bool install)
+                    {
+                        if(marketJob!=null)return;
+                        using var job=new CancellationTokenSource();
+                        marketJob=job;
+                        _shellNavPanel.IsEnabled=false;
+                        var target=M.S.Active;
+                        status.Text=L("正在下载并校验…","Downloading and verifying…");
+                        try{
+                            if(install){
+                                await Task.Run(()=>M.InstallMarketAsync(target,new[]{direct},job.Token));
+                                status.Text=L("已安装并启用至 ","Installed and enabled in ")+target;
+                            }else{
+                                var result=await Task.Run(()=>M.DownloadCommunityAsync(direct,job.Token));
+                                status.Text=(manual?L("已保存，未执行：","Saved, not run: "):L("已加入 MOD 库：","Added to library: "))+result;
+                            }
+                            ShellSetFeedback(status.Text,"success");
+                        }catch(Exception ex){status.Text=ShellErrorText(ex);ShellSetFeedback(status.Text,"error");}
+                        finally{marketJob=null;_shellNavPanel.IsEnabled=true;if(install)RefreshView();}
+                    }
+                    actions.Children.Insert(0,ShellActionBtn(manual?L("下载安装器","Download installer"):L("下载","Download"),()=>_ = RunDirect(false),true));
+                    if(!manual && M.S.Managed)
+                        actions.Children.Add(ShellActionBtn(L("下载安装","Install"),()=>_ = RunDirect(true),false));
+                    if(x.ModId==24)actions.Children.Add(Txt(L("时间控制插件可能在启动时报错","Time Control may log a startup error"),13,"#E8B45A"));
+                    if(x.ModId==28)actions.Children.Add(Txt(L("翻越会导致死亡","Vaulting kills your character"),13,"#E8B45A"));
+                    actions.Children.Add(Txt((x.ModId==24?"Survival Plus · ":"")+direct.Name+" v"+direct.Version,12,"#E8B45A"));
+                }
                 if(x.ModId!=52)
                     actions.Children.Insert(0,ShellActionBtn(nexus.Connected?L("选择文件","Choose file"):L("官网下载 ↗","Files ↗"),()=>{
                         if(nexus.Connected) NexusFiles(x);
@@ -228,7 +250,7 @@ public sealed partial class MainWindow
         var chosen=Txt("",12,"#BAC8BE");
         files.SelectionChanged+=(_,__)=>{if(files.SelectedItem is NexusAsset f)chosen.Text=$"#{f.ModId} / {f.FileId}  ·  "+f.Name;};
         var info=Txt(L("读取文件列表…","Loading files…"),13,"#E8B45A");
-        var get=Btn(L("下载到本机","Download"),()=>{},true);
+        var get=Btn(L("下载","Download"),()=>{},true);
         get.IsEnabled=false;
         var bar=new ProgressBar{Height=5,Minimum=0,Maximum=100};
         using var cancel=new CancellationTokenSource();
@@ -238,7 +260,7 @@ public sealed partial class MainWindow
         body.Children.Add(Stack(Txt(x.Name,17),files,chosen,Txt(nexus.Premium?
             L("Premium · 直接下载选中的文件。","Premium · Download the selected file directly."):
             L("普通账号 · 在原站点击 Mod manager download，复制对应文件的完整 nxm:// 链接并粘贴到下方。若网站不提供该链接，请手动下载。","Free account · Use Mod manager download on Nexus and paste the matching nxm:// link. If unavailable, use manual download."),14),
-            ticket,bar,info,Row(get,open,Btn(L("取消","Cancel"),()=>{cancel.Cancel();if(!busy)win.Close();}))));
+            ticket,Txt(L("可识别的 ZIP 将加入 MOD 库，不会自动启用。","Supported ZIPs go to the library and remain inactive."),13),bar,info,Row(get,open,Btn(L("取消","Cancel"),()=>{cancel.Cancel();if(!busy)win.Close();}))));
         if(nexus.Premium)ticket.Visibility=Visibility.Collapsed;
         win.Closing+=(_,e)=>{cancel.Cancel();if(busy)e.Cancel=true;};
         win.Loaded+=async (_,__)=>{
@@ -273,14 +295,17 @@ public sealed partial class MainWindow
         win.ShowDialog();
         ticket.Clear();
         if(saved==null)return;
-        ShellSetFeedback(L("下载完成：","Saved to ")+saved,"success");
-        if(!M.S.Managed||!saved.EndsWith(".zip")||!Confirm(L("下载完成。预览此第三方 ZIP？请核对作者、文件和安装要求，仅安装可信插件。","Review this third-party ZIP? Verify the author, files and requirements. Install only trusted plugins.")+"\n"+saved))return;
-        string target=M.S.Active;
-        var preview=M.Preview(saved);
-        try{
-            if(preview.NeedsMapping)throw new InvalidOperationException(L("不是自动识别的插件。已保留下载文件，请先查看作者说明。","Unrecognized package. Download kept. Check author instructions."));
-            if(PlaysetShowImportDialog(preview,out var draft,out var enabled,out var display))
-                Run(()=>M.InstallForProfile(draft,enabled,target),L("已安装 ","Installed ")+display);
-        }finally{Packages.DiscardMarketPreview(preview);}
+        try
+        {
+            var mod=M.AddDownloadToLibrary(saved);
+            if(mod==null)
+                ShellSetFeedback(L("已下载，需手动处理。文件位置：","Manual setup required. Saved to ")+saved);
+            else
+                ShellSetFeedback(L("已加入 MOD 库：","Added to library: ")+mod.Name+" · "+mod.Version,"success");
+        }
+        catch(Exception ex)
+        {
+            ShellSetFeedback(L("已下载，未加入 MOD 库：","Downloaded but not added to library: ")+ex.Message+" · "+saved,"error");
+        }
     }
 }

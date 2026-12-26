@@ -96,5 +96,26 @@
     "Version": "1.0.0",
     "Url": "https://www.nexusmods.com/darkwood/mods/19",
     "Sha256": "F7F433DD12B9FC7C8CF28358E0A24564D2759E4ECF0C91CC25DC72A26FC774B6"
+  },
+  {
+    "Name": "Night Explorer",
+    "Id": "com.savalige.plugin.night_explorer",
+    "Version": "1.0.0",
+    "Url": "https://github.com/colorfulbird3/Darkwood-Mod-Repository/releases/download/catalog-1/NightExplorer-10-1-0-1673086012.zip",
+    "Sha256": "32DB6EFB291760D04D56C7A8A5E1266D9A9600BCC86AACF2206D80B4CA4DE1E4"
+  },
+  {
+    "Name": "Darkwood Survival Plus",
+    "Id": "dmm.bundle.survivalplus",
+    "Version": "1.0.0",
+    "Url": "https://github.com/colorfulbird3/Darkwood-Mod-Repository/releases/download/catalog-1/Darkwood-Survival-Plus-24-Anyv1-1731224486.rar",
+    "Sha256": "31D21138FC92BEDCF80B1FB3DE9939E3667A27EF7E9E5EDD904C6B3327998DAC"
+  },
+  {
+    "Name": "I would not be caught dead Vaulting",
+    "Id": "ShimmyShimmyAye77.IWouldNotBeCaughtDeadVaulting",
+    "Version": "1.0.0",
+    "Url": "https://github.com/colorfulbird3/Darkwood-Mod-Repository/releases/download/catalog-1/Thy-Mod-28-1-1735749125.7z",
+    "Sha256": "52170C5AD0D739F3AFD7252167F4A1D346857F13078C235BCE150F67C0A461CE"
   }
 ]
